@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>S10 — Import Freeze — Rook</title>
+<link rel="stylesheet" href="../css/rook.css">
+</head>
+<body>
+<main class="page">
+
+  <nav class="site-nav">
+    <a href="../index.html" class="site-nav__logo">🎬 Rook</a>
+    <div class="site-nav__links">
+      <a href="../index.html">Dashboard</a>
+      <a href="sessions.html">Sessions</a>
+      <a href="s11-freeze-kill.html">S11</a>
+      <a href="s10-import-freeze.html" class="active">S10</a>
+    </div>
+  </nav>
+
+  <p class="eyebrow">Session 10 — 2026‑06‑07</p>
+  <h1>Import Freeze — Root-Cause Kill + Async Audio/Video Decode</h1>
+  <p class="section-note">
+    User reported persistent beachball on import. Root-cause investigation found <strong>four
+    independent blocking calls</strong> hitting the UI thread during a single import operation.
+    Every one is now eliminated or moved to a background thread. Import is instant; no freeze on play either.
+  </p>
+
+  <h3>🔴 The Four Freeze Sources</h3>
+  <div class="card-grid">
+    <div class="card"><h4>1. probe_asset() → create_decoder()</h4><div class="meta">pool.rs:229 — 1‑5s block</div><p><code>probe_asset()</code> was creating a full AVAssetReader just to read width/height/duration/fps, then throwing it away. Fix: rewrote as <code>probe_ffmpeg_fast()</code> using raw ffmpeg FFI — calls <code>avformat_open_input</code> only, <strong>skips</strong> <code>avformat_find_stream_info</code> (the hidden culprit — it opens every codec and decodes sample frames). Reads container-level metadata from <code>AVCodecParameters</code> and <code>AVStream</code> structs. ~1ms.</p></div>
+    <div class="card"><h4>2. pool.open() → create_decoder()</h4><div class="meta">pool.rs:182 — 1‑5s block</div><p><code>import_media()</code> called <code>pool.open()</code> which created a <strong>second</strong> AVAssetReader. Fix: <code>pool.open()</code> now only stores file path in <code>pending_paths</code>. Decoder opened lazily on first <code>get_frame()</code> call.</p></div>
+    <div class="card"><h4>3. ensure_assets_open() → create_decoder()</h4><div class="meta">preview.rs:2746 — 1‑5s block</div><p>Preview panel's <code>ensure_assets_open()</code> was creating a <strong>third</strong> AVAssetReader. Fix: now only calls <code>bridge.register_path()</code> (HashMap insert). Removed throttle entirely.</p></div>
+    <div class="card"><h4>4. decode_frame_rgba() → create_decoder()</h4><div class="meta">video_preview.rs — 1‑5s block</div><p>After fix #3, lazy open moved here. Fix: <code>ensure_open()</code> now spawns a <strong>background thread</strong> for AVFoundation init. <code>poll_open_results()</code> checks channel each frame (non-blocking). Checkerboard fallback shown until decoder ready.</p></div>
+  </div>
+
+  <div class="table-wrap" style="margin-top:24px"><table><thead><tr><th>Fix</th><th>File</th><th>Was</th><th>Now</th><th>Status</th></tr></thead><tbody>
+    <tr><td><strong>probe_asset → raw avformat_open_input</strong></td><td><code>pool.rs</code></td><td>create_decoder() 1‑5s</td><td>raw FFI ~1ms</td><td><span class="done">✅</span></td></tr>
+    <tr><td><strong>pool.open → lazy path store</strong></td><td><code>pool.rs</code></td><td>create_decoder() 1‑5s</td><td>HashMap insert</td><td><span class="done">✅</span></td></tr>
+    <tr><td><strong>ensure_assets_open → register_path only</strong></td><td><code>preview.rs</code></td><td>create_decoder() 1‑5s</td><td>HashMap insert</td><td><span class="done">✅</span></td></tr>
+    <tr><td><strong>VideoPreviewBridge::ensure_open → background thread</strong></td><td><code>video_preview.rs</code></td><td>create_decoder() on UI</td><td>std::thread::spawn</td><td><span class="done">✅</span></td></tr>
+    <tr><td><strong>AudioDecoder::spawn_decode → background thread</strong></td><td><code>audio/decode.rs</code></td><td>sync ffmpeg 100ms/min</td><td>std::thread::spawn</td><td><span class="done">✅</span></td></tr>
+    <tr><td><strong>AudioBridge async decode management</strong></td><td><code>audio/mod.rs</code></td><td>sync decode on play</td><td>mpsc::channel poll</td><td><span class="done">✅</span></td></tr>
+  </tbody></table></div>
+
+  <h3>🎯 Why avformat_find_stream_info Was the Hidden Freeze</h3>
+  <div class="card-grid">
+    <div class="card"><h4>🔍 The Misleading Probe</h4><p>Using <code>format::input_with_dictionary()</code> with probesize limits looked fast — but ffmpeg-next's implementation always calls <code>avformat_find_stream_info()</code> after <code>avformat_open_input()</code>. That function opens every codec and decodes sample frames — the exact same slow path as <code>create_decoder()</code>.</p></div>
+    <div class="card"><h4>✅ The Raw FFI Fix</h4><p>Dropped to raw <code>avformat_open_input()</code> via <code>ffmpeg_next::ffi</code>. Skipped <code>avformat_find_stream_info</code> entirely. For MP4/MOV containers, the moov atom carries codec parameters directly from <code>AVCodecParameters</code> and <code>AVStream</code> without any codec initialization.</p></div>
+    <div class="card"><h4>📐 Three create_decoder() Calls Removed</h4><p>Before: importing one video triggered <strong>three</strong> separate <code>create_decoder()</code> calls — two in <code>import_media()</code> + one in <code>ensure_assets_open()</code>. Each blocked 1‑5s on UI thread. Total beachball: 3‑15 seconds per file. After: zero. Fourth call (lazy open in <code>decode_frame_rgba</code>) runs on background thread.</p></div>
+  </div>
+
+  <footer class="site-footer">
+    <p>🎬 Rook · Session 10 — Import Freeze · 2026.06.07</p>
+    <p><a href="sessions.html">← All Sessions</a></p>
+  </footer>
+
+</main>
+</body>
+</html>

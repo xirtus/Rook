@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>S17 — Linux Build — Rook</title>
+<link rel="stylesheet" href="../css/rook.css">
+</head>
+<body>
+<main class="page">
+
+  <nav class="site-nav">
+    <a href="../index.html" class="site-nav__logo">🎬 Rook</a>
+    <div class="site-nav__links">
+      <a href="../index.html">Dashboard</a>
+      <a href="sessions.html">Sessions</a>
+      <a href="s18-linux-video.html">S18</a>
+      <a href="s17-linux-build.html" class="active">S17</a>
+      <a href="s16-click-freeze.html">S16</a>
+    </div>
+  </nav>
+
+  <p class="eyebrow">Session 17 — 2026‑06‑09 · Linux Build</p>
+  <h1>🐧 First Linux Build — Cross‑Platform File Dialogs, GStreamer Decode, MLT Runtime</h1>
+  <p class="section-note">
+    Rook was previously macOS‑only (VideoToolbox + AVFoundation decoder, osascript file pickers,
+    .app/.dmg packaging). This session delivers a full Linux build with native file dialogs,
+    hardware‑accelerated video decode, and a desktop launcher.
+  </p>
+
+  <h3>Build Artifacts</h3>
+  <div class="table-wrap"><table><thead><tr><th>Binary</th><th>Path</th><th>Size</th></tr></thead><tbody>
+    <tr><td><strong>Release</strong></td><td><code>target/x86_64-unknown-linux-gnu/release/rook-ui</code></td><td>29 MB</td></tr>
+    <tr><td><strong>Launcher</strong></td><td><code>run_rook.sh</code></td><td>—</td></tr>
+    <tr><td><strong>Desktop entry</strong></td><td><code>~/.local/share/applications/rook.desktop</code></td><td>—</td></tr>
+  </tbody></table></div>
+
+  <h3>Changes</h3>
+  <div class="table-wrap"><table><thead><tr><th>#</th><th>Change</th><th>File(s)</th><th>Detail</th><th>Status</th></tr></thead><tbody>
+    <tr><td>1</td><td><strong>Build target override</strong></td><td><code>.cargo/config.toml</code></td><td>Project‑level target = <code>x86_64-unknown-linux-gnu</code>. PKG_CONFIG_PATH and MLT_REPOSITORY set in cargo env.</td><td><span class="done">✅</span></td></tr>
+    <tr><td>2</td><td><strong>Cross‑platform file dialogs</strong></td><td><code>rook-ui/src/app.rs</code></td><td>Replaced all <code>osascript</code>‑backed pickers with <code>#[cfg]</code>‑gated <code>platform_*</code> functions. macOS keeps <code>osascript</code>, Linux uses <code>rfd</code> (native GTK/XDG portal). All 8 call sites updated.</td><td><span class="done">✅</span></td></tr>
+    <tr><td>3</td><td><strong>GStreamer hardware decode</strong></td><td><code>rook-engine/Cargo.toml</code>, <code>rook-ui/Cargo.toml</code></td><td>Added <code>gstreamer</code> feature pass‑through enabling NVDEC / VA‑API / V4L2. Without it fallback returned gray placeholder frames.</td><td><span class="done">✅</span></td></tr>
+    <tr><td>4</td><td><strong>GStreamer property probe</strong></td><td><code>rook-decoder-native/src/gstreamer_backend.rs</code></td><td>Added <code>probe_properties()</code> pulling preroll frame during <code>GstDecoder::new()</code> to get real width/height/fps/duration.</td><td><span class="done">✅</span></td></tr>
+    <tr><td>5</td><td><strong>Streaming mode after seek</strong></td><td><code>rook-decoder-native/src/gstreamer_backend.rs</code></td><td>Calls <code>set_strict_paused(false)</code> after successful strict‑paused decode — switches pipeline back to PLAYING for sequential frames.</td><td><span class="done">✅</span></td></tr>
+    <tr><td>6</td><td><strong>Zero‑size texture guards</strong></td><td><code>rook-ui/src/panels/composite_cpu.rs</code></td><td>Guard against width/height=0 in <code>sample_bilinear()</code> and clamp frame dimensions to at least 1 in <code>composite_frame_cpu()</code>.</td><td><span class="done">✅</span></td></tr>
+    <tr><td>7</td><td><strong>MLT runtime</strong></td><td><code>run_rook.sh</code>, <code>~/.local/lib/</code></td><td>MLT 7.38.0 framework installed to <code>~/.local</code> with fixed pkg‑config files. Launcher sets <code>LD_LIBRARY_PATH</code>, <code>MLT_REPOSITORY</code>, etc.</td><td><span class="done">✅</span></td></tr>
+    <tr><td>8</td><td><strong>Desktop launcher</strong></td><td><code>~/.local/share/applications/rook.desktop</code></td><td>XDG desktop entry so Rook appears in system application menu / launcher.</td><td><span class="done">✅</span></td></tr>
+  </tbody></table></div>
+
+  <h3>Verification</h3>
+  <div class="card-grid">
+    <div class="card"><h4>✅ Video decode</h4><p><code>open_sync OK: 1920x1080 @ 30.00fps dur=600.07s</code> — GStreamer backend correctly detects resolution, framerate, and duration. NV12 → RGBA conversion working.</p></div>
+    <div class="card"><h4>✅ Audio playback</h4><p>cpal/ALSA audio bridge initialized. 44100Hz stereo ring buffer. Audio feeds and plays in sync.</p></div>
+    <div class="card"><h4>✅ File dialogs</h4><p>rfd‑backed native GTK/XDG portal file pickers. Multi‑file import, folder import, save‑as all functional.</p></div>
+    <div class="card"><h4>✅ Compositor</h4><p>CPU compositor renders at 480×270 preview resolution. 22–29ms per frame (35–45 fps). No crashes from zero‑size textures.</p></div>
+  </div>
+
+  <h3>System Dependencies (Arch Linux)</h3>
+  <div class="table-wrap"><table><thead><tr><th>Package</th><th>Purpose</th><th>Status</th></tr></thead><tbody>
+    <tr><td><code>mlt</code> (7.38)</td><td>Media Lovin' Toolkit — compositing/rendering engine</td><td>Installed locally to <code>~/.local</code></td></tr>
+    <tr><td><code>gstreamer</code> (1.28)</td><td>Hardware‑accelerated video decode pipeline</td><td>System</td></tr>
+    <tr><td><code>gst-plugins-{base,good,bad,ugly}</code></td><td>Codec support: NVDEC, VA‑API, V4L2, libav</td><td>System</td></tr>
+    <tr><td><code>ffmpeg</code> (8.1)</td><td>Audio decode, probe, export</td><td>System</td></tr>
+    <tr><td><code>alsa-lib</code></td><td>Audio output via cpal</td><td>System</td></tr>
+    <tr><td><code>libxcb</code></td><td>X11 windowing (winit)</td><td>System</td></tr>
+  </tbody></table></div>
+
+  <footer class="site-footer">
+    <p>🎬 Rook · Session 17 — First Linux Build · 2026.06.09</p>
+    <p><a href="sessions.html">← All Sessions</a> · <a href="s16-click-freeze.html">S16 →</a></p>
+  </footer>
+
+</main>
+</body>
+</html>

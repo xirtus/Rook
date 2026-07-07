@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>S20 — Clip Drag Fixed — Rook</title>
+<link rel="stylesheet" href="../css/rook.css">
+</head>
+<body>
+<main class="page">
+
+  <nav class="site-nav">
+    <a href="../index.html" class="site-nav__logo">🎬 Rook</a>
+    <div class="site-nav__links">
+      <a href="../index.html">Dashboard</a>
+      <a href="sessions.html">Sessions</a>
+      <a href="s21-audio-zoom.html">S21</a>
+      <a href="s20-drag-fix.html" class="active">S20</a>
+      <a href="s19-drag-fail.html">S19</a>
+    </div>
+  </nav>
+
+  <p class="eyebrow">Session 20 — 2026‑06‑11 · Clip Drag: FIXED ✅ · Audio: BROKEN (fixed S21) · Pinch-Zoom: PENDING</p>
+  <h1>🎯 Clip Drag &amp; Drop — Working for the First Time</h1>
+  <p class="section-note">
+    Session 19 had failed to get clip dragging working. Session 20 identified the root cause
+    and deployed a working fix. Clips are now draggable with a press + move in one gesture
+    — all selected clips (and their linked A/V peers) move together. Cross-track reparenting
+    with kind-matching keeps video on video tracks and audio on audio tracks.
+    <strong>Audio preview regressed</strong> during the session — <strong>fixed in S21</strong>.
+    <strong>Pinch-to-zoom code was written</strong> but does not yet produce observable zoom
+    on the timeline canvas on Linux — <strong>investigated further in S21</strong>.
+  </p>
+
+  <h3>Root Cause of Broken Drag</h3>
+  <div class="card-grid">
+    <div class="card"><h4><code>response.dragged_by()</code> intercepted by ScrollArea</h4><p>The canvas widget (<code>allocate_painter</code> with <code>Sense::click_and_drag()</code>) lives inside an egui <code>ScrollArea::both()</code>. The ScrollArea consumes drag events for scrolling (even with a mouse, internal event routing prevents <code>dragged_by()</code> from ever returning <code>true</code> on the inner response). The lazy-drag-init machinery was architecturally correct but could never trigger.</p></div>
+  </div>
+
+  <h3>What Was Fixed</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Fix</th><th>File</th><th>What changed</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Raw-input drag detection</strong></td><td><code>timeline.rs</code></td><td>Replaced <code>response.dragged_by()</code> with manual tracking via <code>ui.input(|i| i.pointer.primary_down())</code> + distance threshold (5 px). Bypasses ScrollArea event routing entirely.</td></tr>
+        <tr><td><strong>Multi-clip DragState</strong></td><td><code>timeline.rs</code></td><td>Extended <code>DragState</code> to hold a <code>Vec&lt;MovedClip&gt;</code> so all selected clips and linked A/V peers move together during a drag.</td></tr>
+        <tr><td><strong>Cross-track reparenting</strong></td><td><code>timeline.rs</code></td><td>During drag, pointer Y maps to target track. Only same-kind tracks (video→video, audio→audio). Clips removed from old tracks and inserted mid-drag.</td></tr>
+        <tr><td><strong>Drop finalization</strong></td><td><code>timeline.rs</code></td><td>New <code>finalize_drag()</code>: sorts by <code>timeline_in</code>, resolves overlaps via cascade-ripple, calls <code>rebuild_index()</code>.</td></tr>
+        <tr><td><strong>Stale-cleanup ordering fix</strong></td><td><code>timeline.rs</code></td><td>Added <code>!primary_released</code> guard so <code>finalize_drag</code> still reads drag state before cleanup.</td></tr>
+        <tr><td><strong>Lazy-init uses <code>take()</code></strong></td><td><code>timeline.rs</code></td><td><code>drag_press_pos.take()</code> prevents selection-modifying code from re-firing on every frame during a drag.</td></tr>
+        <tr><td><strong>Ctrl+Scroll zoom-towards-pointer</strong></td><td><code>timeline.rs</code></td><td>Ctrl+Scroll now zooms towards pointer position. Anchor frame stays under cursor.</td></tr>
+        <tr><td><strong>Hand-tool pan via raw input</strong></td><td><code>timeline.rs</code></td><td>Hand-tool panning converted from <code>response.drag_delta()</code> to raw pointer tracking for consistency.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>What Was Fixed in Session 21</h3>
+  <div class="card-grid">
+    <div class="card" style="border-color:color-mix(in srgb,var(--green) 30%,var(--rule) 70%)"><h4 style="color:var(--green)">✅ Audio Playback — Restored</h4><p><strong>Root cause:</strong> <code>last_feed_pos</code> cursor blocked new PCM data when playhead jumped backward. Fix: auto-detect backward jumps (>0.5s), clear ring buffer + reset feed position.</p></div>
+    <div class="card" style="border-color:color-mix(in srgb,var(--amber) 30%,var(--rule) 70%)"><h4 style="color:var(--amber)">🟡 Pinch-to-Zoom — Still Non-Functional</h4><p>Three attempts were made. Root cause: libinput does not forward native pinch events to winit on Linux/X11. Pinch finger movements produce net scroll delta of zero.</p></div>
+  </div>
+
+  <footer class="site-footer">
+    <p>🎬 Rook · Session 20 — Clip Drag Fixed · 2026.06.11</p>
+    <p><a href="sessions.html">← All Sessions</a> · <a href="s19-drag-fail.html">S19 →</a></p>
+  </footer>
+
+</main>
+</body>
+</html>

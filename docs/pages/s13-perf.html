@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>S13 — Performance — Rook</title>
+<link rel="stylesheet" href="../css/rook.css">
+</head>
+<body>
+<main class="page">
+
+  <nav class="site-nav">
+    <a href="../index.html" class="site-nav__logo">🎬 Rook</a>
+    <div class="site-nav__links">
+      <a href="../index.html">Dashboard</a>
+      <a href="sessions.html">Sessions</a>
+      <a href="s14-layout.html">S14</a>
+      <a href="s13-perf.html" class="active">S13</a>
+      <a href="s12-audio-waveform.html">S12</a>
+    </div>
+  </nav>
+
+  <p class="eyebrow">Session 13 — 2026‑06‑07</p>
+  <h1>Quarter-Res Compositing + Log Throttling + Real-Time Playback</h1>
+  <p class="section-note">
+    After Session 12's audio fix, playback was stuttery — the CPU compositor rendered every frame
+    at full 1920×1080 (2M pixels) with <code>eprintln!</code> log spam on four hot paths.
+    Session 13 delivers <strong>smooth real-time playback</strong> via quarter-resolution compositing
+    and 60× log throttling.
+  </p>
+
+  <h3>🔍 Bottleneck Analysis</h3>
+  <div class="card-grid">
+    <div class="card"><h4>CPU Compositor at 1920×1080</h4><p>Every frame processed 2,073,600 pixels through blend, transform, and opacity passes — purely on CPU. At 24fps that's ~50M pixel ops/sec. Even on Apple Silicon this is too slow for real-time.</p></div>
+    <div class="card"><h4>Stderr Log Spam (4 paths per frame)</h4><p><code>[frame_rgba]</code>, <code>[frame_rgba] clip=</code>, <code>[compositor] layer</code>, and <code>[decode_frame_rgba] OK</code> all fired <code>eprintln!</code> every frame. Writing to stderr blocks the UI thread — dozens of synchronous I/O calls per frame.</p></div>
+    <div class="card"><h4>Quality Mode Never Engaged</h4><p><code>quality_mode</code> defaulted to <code>true</code> (full-res) and there was no auto-switching — even during playback, every frame was rendered at full canvas resolution.</p></div>
+  </div>
+
+  <h3>✅ Fixes Applied</h3>
+  <div class="table-wrap"><table><thead><tr><th>Fix</th><th>File</th><th>Detail</th><th>Status</th></tr></thead><tbody>
+    <tr><td><strong>Quarter-res compositing</strong></td><td><code>preview.rs</code></td><td><code>frame_rgba()</code> now composites at <code>canvas_w/4 × canvas_h/4</code> (480×270 for 1080p — 1/16th the pixels) when <code>low_quality</code> is active.</td><td><span class="done">✅</span></td></tr>
+    <tr><td><strong>Auto quality switching</strong></td><td><code>preview.rs</code> + <code>app.rs</code></td><td><code>set_playing()</code> called from outside the egui render pass. During playback: always quarter-res. Paused: user's quality preference.</td><td><span class="done">✅</span></td></tr>
+    <tr><td><strong>Log throttling (60×)</strong></td><td><code>preview.rs</code>, <code>composite_cpu.rs</code>, <code>video_preview.rs</code></td><td>Throttled 4 hot-path logs to every 60 frames. Commented out per-clip and per-layer logs.</td><td><span class="done">✅</span></td></tr>
+    <tr><td><strong>Frame buffer resize</strong></td><td><code>preview.rs</code></td><td>Resizes <code>frame_data</code> when composite dimensions change, preventing <code>epaint::image panic</code> from size mismatch.</td><td><span class="done">✅</span></td></tr>
+    <tr><td><strong>Audio feed correctness</strong></td><td><code>audio/mod.rs</code></td><td><code>feed_audio_at()</code> captures <code>frames_written</code> from <code>write_samples()</code> and advances <code>last_feed_pos</code> by actual (not requested) samples.</td><td><span class="done">✅</span></td></tr>
+  </tbody></table></div>
+
+  <h3>🐛 Crashes Diagnosed &amp; Fixed</h3>
+  <div class="card-grid">
+    <div class="card"><h4>Crash 1: <code>epaint::image.rs:97</code> panic</h4><div class="meta">quality switch → dimension mismatch</div><p><code>show()</code> read <code>renderer.dimensions()</code> <strong>before</strong> <code>frame_rgba()</code> updated them — stale dimensions paired with new smaller <code>rgba_vec</code>. Fix: re-read dimensions after <code>frame_rgba()</code>.</p></div>
+    <div class="card"><h4>Crash 2: <code>winit::WinitView::draw_rect</code> double-panic</h4><div class="meta">quality switch inside egui render closure</div><p>Placing <code>set_low_quality()</code> inside <code>show()</code> (in winit's ObjC draw callback) panicked — Rust unwinding can't cross ObjC frames. Fix: moved quality switching to <code>set_playing()</code> called from <code>app.rs</code> outside the render pass.</p></div>
+  </div>
+
+  <footer class="site-footer">
+    <p>🎬 Rook · Session 13 — Performance · 2026.06.07</p>
+    <p><a href="sessions.html">← All Sessions</a> · <a href="s12-audio-waveform.html">S12 →</a></p>
+  </footer>
+
+</main>
+</body>
+</html>

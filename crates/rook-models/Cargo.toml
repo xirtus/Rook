@@ -1,0 +1,10 @@
+[package]
+name = "rook-models"
+version.workspace = true
+edition = "2021"
+license.workspace = true
+description = "ONNX model adapters for semantic analysis (YOLO object/person detection)"
+
+[dependencies]
+anyhow.workspace = true
+ort.workspace = true

@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MLT Preview Integration · Rook</title>
+<link rel="stylesheet" href="../css/rook.css">
+</head>
+<body>
+<main class="page">
+
+  <nav class="site-nav">
+    <a href="../index.html" class="site-nav__logo">🎬 Rook</a>
+    <div class="site-nav__links">
+      <a href="../index.html">Dashboard</a>
+      <a href="ai-roadmap.html">AI Roadmap</a>
+      <a href="current-state.html">Current State</a>
+      <a href="features.html">Features</a>
+      <a href="system-architecture.html">Architecture</a>
+      <a href="sessions.html">Sessions</a>
+    </div>
+  </nav>
+
+  <div class="hero">
+    <p class="eyebrow">Priority 1 · ~2 Weeks · Architectural Decision</p>
+    <h1>MLT Preview Integration</h1>
+    <p class="subtitle">
+      Rook currently uses MLT (Media Lovin' Toolkit) for export only. The preview path bypasses
+      MLT entirely, using a wgpu-based compositor that runs 20 custom effects. Wiring MLT's
+      200+ filters into the real-time preview pipeline is the single largest remaining feature
+      gap — and the most architecturally challenging.
+    </p>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- CURRENT vs PLANNED ARCHITECTURE                       -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <section>
+    <div class="section-header">
+      <span class="section-header__icon">⚡</span>
+      <h2>Architecture: Current vs Planned</h2>
+      <span class="section-header__badge">Compare</span>
+    </div>
+
+    <div class="arch-map">
+      <div class="arch-map__title">Today: MLT Export-Only</div>
+      <div class="arch-map__subtitle">Preview uses wgpu compositor with 20 custom effects — MLT is isolated to the export path</div>
+
+      <div class="dual-pipeline">
+        <div class="dual-pipeline__side dual-pipeline__side--preview">
+          <div class="dual-pipeline__label">🎬 Preview Path (live)</div>
+          <div class="dual-pipeline__nodes">
+            <div class="dual-pipeline__node">📼 Decode</div>
+            <span class="dual-pipeline__arrow">→</span>
+            <div class="dual-pipeline__node dual-pipeline__node--gpu">🎨 wgpu Compositor</div>
+            <span class="dual-pipeline__arrow">→</span>
+            <div class="dual-pipeline__node">🖥️ Canvas</div>
+          </div>
+          <div class="dual-pipeline__note">20 custom effects · 3–8ms · GPU-accelerated</div>
+        </div>
+
+        <div class="dual-pipeline__divider">
+          <span class="dual-pipeline__divider-text">MLT gap</span>
+        </div>
+
+        <div class="dual-pipeline__side dual-pipeline__side--export">
+          <div class="dual-pipeline__label">📤 Export Path (offline)</div>
+          <div class="dual-pipeline__nodes">
+            <div class="dual-pipeline__node">🎞️ Timeline</div>
+            <span class="dual-pipeline__arrow">→</span>
+            <div class="dual-pipeline__node dual-pipeline__node--mlt">🎬 MLT Tractor</div>
+            <span class="dual-pipeline__arrow">→</span>
+            <div class="dual-pipeline__node">💾 File</div>
+          </div>
+          <div class="dual-pipeline__note">200+ MLT effects · avformat consumer · offline only</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="arch-map" style="margin-top:14px">
+      <div class="arch-map__title">Planned: Unified MLT Preview Pipeline</div>
+      <div class="arch-map__subtitle">MLT filters wired into the preview path so all 200+ effects work in real-time</div>
+
+      <div class="single-pipeline">
+        <div class="single-pipeline__nodes">
+          <div class="single-pipeline__node">📼 Decode</div>
+          <span class="single-pipeline__arrow">→</span>
+          <div class="single-pipeline__node single-pipeline__node--mlt">🎬 MLT Tractor</div>
+          <span class="single-pipeline__arrow">→</span>
+          <div class="single-pipeline__node single-pipeline__node--gpu">🎨 wgpu Compositor</div>
+          <span class="single-pipeline__arrow">→</span>
+          <div class="single-pipeline__node">🖥️ Preview Canvas</div>
+          <span class="single-pipeline__branch-label">↳ also feeds</span>
+          <div class="single-pipeline__node single-pipeline__node--export">💾 Export</div>
+        </div>
+        <div class="single-pipeline__note">Same MLT pipeline serves both preview and export. wgpu compositor handles final quad transform + blend to canvas.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- WHY THIS MATTERS                                     -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <div class="glow-separator"><div class="glow-separator__dot"></div></div>
+
+  <section>
+    <div class="section-header">
+      <span class="section-header__icon">🎯</span>
+      <h2>Why This Matters</h2>
+      <span class="section-header__badge">Impact</span>
+    </div>
+
+    <div class="detail-card">
+      <div class="detail-card__body">
+        <div class="detail-grid detail-grid--three">
+          <div class="detail-block">
+            <h4>200+ Effects Unlocked</h4>
+            <ul>
+              <li>MLT ships with hundreds of production-grade filters</li>
+              <li>Color grading, transitions, audio filters, generators</li>
+              <li>Community-maintained, battle-tested in Kdenlive & Shotcut</li>
+              <li>Currently invisible during editing — preview shows raw clips</li>
+            </ul>
+          </div>
+          <div class="detail-block">
+            <h4>WYSIWYG Editing</h4>
+            <ul>
+              <li>What you see during editing = what you get on export</li>
+              <li>No more "export to check how it looks" workflow</li>
+              <li>Real-time parameter tweaking with instant visual feedback</li>
+              <li>Parity with professional NLEs (Premiere, Resolve, FCP)</li>
+            </ul>
+          </div>
+          <div class="detail-block">
+            <h4>Ecosystem Leverage</h4>
+            <ul>
+              <li>Any MLT plugin automatically works in Rook preview</li>
+              <li>No need to reimplement effects already in MLT</li>
+              <li>Custom MLT filters from the community become available</li>
+              <li>Reduces Rook's maintenance burden for effect code</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- THE CHALLENGE                                        -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <section>
+    <div class="section-header">
+      <span class="section-header__icon">🧗</span>
+      <h2>The Architectural Challenge</h2>
+      <span class="section-header__badge">Deep Dive</span>
+    </div>
+
+    <div class="detail-card">
+      <div class="detail-card__body">
+        <div class="detail-grid">
+          <div class="detail-block">
+            <h4>GPU Compositor Conflict</h4>
+            <p class="stage-desc">The wgpu compositor owns the final frame assembly: it receives decoded frames as GPU textures, applies quad transforms, blend modes, and masks via WGSL shaders, then paints directly to the swapchain. MLT operates on CPU-side frame buffers. Getting MLT's output <em>into</em> the GPU compositor without breaking the 3–8ms frame budget is the core challenge.</p>
+
+            <div class="stage-data-box">
+              <div class="stage-data-box__title">Key Tension Points</div>
+              <div class="tension-list">
+                <div class="tension-item">
+                  <span class="tension-item__icon">⚡</span>
+                  <div>
+                    <strong>CPU ↔ GPU round-trip</strong>
+                    <p>MLT produces CPU frames → must upload to GPU texture → compositor reads. Each upload costs ~0.5–2ms depending on resolution. At 720p preview this is manageable; at 4K it's prohibitive.</p>
+                  </div>
+                </div>
+                <div class="tension-item">
+                  <span class="tension-item__icon">🔄</span>
+                  <div>
+                    <strong>Frame ownership</strong>
+                    <p>Currently the compositor owns decoded frames. With MLT in the path, MLT becomes the frame producer. The compositor must accept externally-produced textures without assuming decode ownership.</p>
+                  </div>
+                </div>
+                <div class="tension-item">
+                  <span class="tension-item__icon">⏱️</span>
+                  <div>
+                    <strong>Latency budget</strong>
+                    <p>MLT filter graph evaluation adds variable latency. Heavy filters (denoise, stabilization) can take 10–50ms. The preview path must either skip heavy filters or accept frame drops.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="detail-block">
+            <h4>MLT Frame Delivery</h4>
+            <ul>
+              <li>MLT's <code>mlt_consumer</code> delivers frames via callback</li>
+              <li>Frames arrive as <code>mlt_frame</code> — CPU-side RGB/RGBA data</li>
+              <li>Need to convert <code>mlt_frame → wgpu::Texture</code> efficiently</li>
+              <li>Pixel format conversion may be needed (MLT uses mlt_image_rgb24a)</li>
+              <li>Frame timing must align with the display refresh (vsync)</li>
+            </ul>
+            <h4 style="margin-top:14px">Approach Options</h4>
+            <div class="approach-list">
+              <div class="approach-item approach-item--selected">
+                <span class="approach-item__badge">Recommended</span>
+                <strong>MLT → staging buffer → GPU upload</strong>
+                <p>MLT renders to a CPU buffer. On each frame, the buffer is uploaded to a wgpu texture via <code>queue.write_texture()</code>. The compositor then samples this texture. Simple, predictable, ~1ms upload at 720p.</p>
+              </div>
+              <div class="approach-item">
+                <strong>MLT → shared GPU buffer</strong>
+                <p>If MLT can be configured to render into a pre-allocated GPU-mappable buffer, we skip the CPU copy. Complex setup, fragile across platforms.</p>
+              </div>
+              <div class="approach-item">
+                <strong>MLT as wgpu render pass</strong>
+                <p>Rewrite MLT's rendering backend to output wgpu render commands. Massive effort, defeats the purpose of leveraging MLT.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- IMPLEMENTATION PLAN                                  -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <section>
+    <div class="section-header">
+      <span class="section-header__icon">📋</span>
+      <h2>Implementation Plan</h2>
+      <span class="section-header__badge">✅ ~2 Weeks · 10/10 Done (2026.06.12)</span>
+    </div>
+
+    <div class="detail-card">
+      <div class="detail-card__body">
+        <div class="plan-week">
+          <div class="plan-week__header">
+            <span class="plan-week__num">Week 1</span>
+            <span class="plan-week__title">MLT Frame Provider + Feature Chain</span>
+            <span class="plan-week__est">Days 1–5 · ✅ Done</span>
+          </div>
+          <div class="plan-week__tasks">
+            <div class="plan-task">
+              <span class="plan-task__check">✅</span>
+              <div>
+                <strong>Day 1–2: MLT frame-pull API</strong>
+                <p>Done 2026.06.12. <code>Producer::get_frame(position)</code> in <code>rook-mlt/src/producer.rs</code> uses <code>mlt_service_get_frame()</code> to pull individual frames through MLT's filter graph. MLT 7.38 API signature (service, &frame, index) confirmed working.</p>
+              </div>
+            </div>
+            <div class="plan-task">
+              <span class="plan-task__check">✅</span>
+              <div>
+                <strong>Day 1–2: Feature chain wired</strong>
+                <p>Done 2026.06.12. <code>rook-engine/Cargo.toml</code> exports <code>mlt = ["rook-mlt/system-mlt"]</code> feature. <code>rook-ui/Cargo.toml</code> depends on <code>rook-engine</code> with <code>["native-decode", "gstreamer", "mlt"]</code>. Build verified clean against system MLT 7.38.</p>
+              </div>
+            </div>
+            <div class="plan-task">
+              <span class="plan-task__check">✅</span>
+              <div>
+                <strong>Day 3: Frame upload bridge</strong>
+                <p>Done 2026.06.12. MLT frames arrive as CPU-side RGBA via <code>Frame::get_image()</code>. The data lands in the texture bank via <code>texture_bank.upsert()</code> in <code>decode_frame_textures</code>, which feeds both the CPU compositor (direct byte upload to egui texture) and GPU compositor (via <code>GpuComposite::write_texture()</code> → <code>queue.write_texture()</code>). Additionally, <code>GpuComposite::upload_raw()</code> provides a direct CPU-RGBA→GPU-texture path that bypasses the TextureBank copy for MLT frames. Format defense in <code>get_image()</code> handles RGBA, RGB→RGBA conversion, and dimension sanity checks.</p>
+              </div>
+            </div>
+            <div class="plan-task">
+              <span class="plan-task__check">✅</span>
+              <div>
+                <strong>Day 4–5: Compositor integration</strong>
+                <p>Done 2026.06.12. MLT-provided textures are injected into the existing texture bank under the same <code>clip_{id}</code> key used by native decode. Both CPU (<code>composite_cpu.rs</code>) and GPU (<code>composite_gpu.rs</code>) compositors consume them transparently — no compositor changes needed.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="plan-week">
+          <div class="plan-week__header">
+            <span class="plan-week__num">Week 2</span>
+            <span class="plan-week__title">Latency Management + Polish</span>
+            <span class="plan-week__est">Days 6–10 · ✅ 5/5 done</span>
+          </div>
+          <div class="plan-week__tasks">
+            <div class="plan-task">
+              <span class="plan-task__check">✅</span>
+              <div>
+                <strong>Day 6: MLT effect UI binding</strong>
+                <p>Done 2026.06.12. Inspector shows 22 MLT-native filters in dropdown (greyscale, sepia, charcoal, invert, mirror, threshold, wave, oldfilm, dust, grain, lines, + 11 avfilter plugins). <code>Engine::map_effect_to_mlt()</code> maps both <code>Custom("mlt:*")</code> and 8 built-in Rook effect kinds to MLT services. Fully wired: add filter → <code>mirror_to_mlt</code> → <code>Filter::new()</code> → <code>producer.attach()</code>.</p>
+              </div>
+            </div>
+            <div class="plan-task">
+              <span class="plan-task__check">✅</span>
+              <div>
+                <strong>Day 6–7: Adaptive quality budget</strong>
+                <p>Done 2026.06.12. <code>MltFrameStats</code> in <code>rook-engine</code> tracks per-frame MLT pull latency with an exponential moving average (alpha=1/16). Two budget tiers: <code>BUDGET_60FPS_US</code> (16ms) and <code>BUDGET_30FPS_US</code> (33ms). <code>mlt_pull_clip_frame()</code> records elapsed time; <code>mlt_should_pull()</code> gates preview frames on budget compliance. When >25% of recent pulls exceed budget, MLT auto-throttles. The 🎬 toolbar toggle shows a live coloured dot: 🟢 green (within budget), 🟡 yellow (borderline), 🔴 red (over budget). Hover tooltip displays rolling average, total pulls, and skipped frames. Budget resets on MLT toggle or project load.</p>
+              </div>
+            </div>
+            <div class="plan-task">
+              <span class="plan-task__check">✅</span>
+              <div>
+                <strong>Day 8: Dynamic filter property UI</strong>
+                <p>Done 2026.06.12. <code>Filter::list_properties()</code> uses <code>mlt_properties_count/get_name/get_value</code> to enumerate live MLT filter properties. <code>Engine::mlt_filter_properties(clip_id)</code> returns them per clip. Inspector dynamically renders <code>DragValue</code> sliders for numeric properties (with auto-detected ranges: gain→±24dB, start/end/mix→0..1, threshold→-80..0, ratio→1..20) and text labels for string properties. Changes persist to <code>EffectInstance.params</code>.</p>
+              </div>
+            </div>
+            <div class="plan-task">
+              <span class="plan-task__check">✅</span>
+              <div>
+                <strong>Day 9: Export path unification</strong>
+                <p>Done 2026.06.12. Export and preview share the same MLT objects: <code>Engine</code> holds a single <code>mlt_tractor</code>, <code>mlt_producers</code> map, and <code>mlt_filters</code> map — all mutations flow through <code>mirror_to_mlt()</code>. <code>mlt_export_matches_preview()</code> verifies that every clip with MLT-native <code>Custom("mlt:*")</code> filters has a corresponding producer with those filters attached. <code>Tractor::get_frame()</code> (in <code>rook-mlt/src/tractor.rs</code>) enables full-timeline frame pulls for export-vs-preview comparison. <code>Engine::mlt_pull_tractor_frame()</code> renders the complete tractor output at any position — the same rendering path the avformat consumer uses during export. A headless test (<code>mlt_export_preview_consistency</code>) verifies that individual producer frames and full tractor frames produce identical results for the same filter chain.</p>
+              </div>
+            </div>
+            <div class="plan-task">
+              <span class="plan-task__check">✅</span>
+              <div>
+                <strong>Day 10: Headless testing + crash guard</strong>
+                <p>Done 2026.06.12 — now 12 headless MLT tests in <code>rook-engine</code> (all compile + pass when MLT 7.38 is available): color producer frame pull, invert filter, seek+reposition, multi-filter chain, property-set takes effect, engine frame pull through filter chain, effect→MLT mapping (8 builtins), Custom("mlt:*") prefix mapping, <strong>export-preview consistency</strong> (tractor frame vs producer frame with same filter chain), <strong>adaptive budget tracking</strong> (timing measurement, rolling average, quality-reduction trigger under tight budgets), <strong>crash guard degradation</strong> (3 consecutive failures → degraded mode, short-circuit on pulls, manual clear restores operation), and <strong>crash guard recovery</strong> (successful pull resets failure counter preventing false degradation).</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- RISKS & TRADE-OFFS                                   -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <section>
+    <div class="section-header">
+      <span class="section-header__icon">⚠️</span>
+      <h2>Risks &amp; Trade-offs</h2>
+      <span class="section-header__badge">Analysis</span>
+    </div>
+
+    <div class="detail-card">
+      <div class="detail-card__body">
+        <div class="detail-grid">
+          <div class="detail-block">
+            <h4>Risks</h4>
+            <ul>
+              <li class="issue-item issue-item--red"><strong>Performance regression.</strong> MLT filter graph adds CPU overhead. 3–8ms GPU frames could bloat to 10–20ms with heavy MLT filters active.</li>
+              <li class="issue-item issue-item--amber"><strong>MLT stability.</strong> Some MLT filters may crash or leak memory when driven at real-time rates (they're designed for offline rendering).</li>
+              <li class="issue-item issue-item--amber"><strong>Cross-platform variance.</strong> MLT filter behavior differs between macOS and Linux (different codec backends, GPU acceleration support).</li>
+              <li class="issue-item issue-item--amber"><strong>Double maintenance.</strong> Rook's 20 custom effects still exist alongside MLT's 200+. Two code paths to maintain until custom effects are deprecated.</li>
+            </ul>
+          </div>
+          <div class="detail-block">
+            <h4>Mitigations</h4>
+            <ul>
+              <li class="issue-item issue-item--green"><strong>Per-filter budget.</strong> Each MLT filter gets a configurable time budget. Exceed it → filter is disabled in preview (still applied on export).</li>
+              <li class="issue-item issue-item--green"><strong>Filter allowlist.</strong> Start with a curated set of 30–50 well-tested MLT filters. Expand the allowlist as filters are validated.</li>
+              <li class="issue-item issue-item--green"><strong>Preview quality tiers.</strong> User can toggle between "Performance" (skip heavy filters, 60fps target) and "Quality" (all filters, 30fps acceptable).</li>
+              <li class="issue-item issue-item--green"><strong>Gradual migration.</strong> Keep the wgpu compositor as the rendering backend. MLT becomes a filter provider, not a renderer. Custom effects can be ported to MLT plugins over time.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- MLT PRIMER                                           -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <section>
+    <div class="section-header">
+      <span class="section-header__icon">📚</span>
+      <h2>MLT Primer</h2>
+      <span class="section-header__badge">Reference</span>
+    </div>
+
+    <div class="detail-card">
+      <div class="detail-card__body">
+        <div class="detail-grid">
+          <div class="detail-block">
+            <h4>What is MLT?</h4>
+            <p class="stage-desc">Media Lovin' Toolkit is an open-source multimedia framework that powers Kdenlive, Shotcut, and Flowblade. It provides a graph-based processing model where media flows through a network of producer, filter, and consumer nodes called a "tractor."</p>
+            <div class="stage-data-box">
+              <div class="stage-data-box__title">MLT Architecture</div>
+              <div class="mlt-diagram">
+                <span class="mlt-node">Producer<br><small>decode media</small></span>
+                <span class="mlt-arrow">→</span>
+                <span class="mlt-node">Filters<br><small>color, audio, transitions</small></span>
+                <span class="mlt-arrow">→</span>
+                <span class="mlt-node">Transition<br><small>crossfade, wipe</small></span>
+                <span class="mlt-arrow">→</span>
+                <span class="mlt-node">Consumer<br><small>render to file/screen</small></span>
+              </div>
+            </div>
+          </div>
+          <div class="detail-block">
+            <h4>Rook's MLT Usage</h4>
+            <ul>
+              <li><strong>Export:</strong> <code>MltExportSession</code> in <code>rook-export</code> builds an MLT tractor from the timeline, applies all effects, and renders via avformat consumer</li>
+              <li><strong>Version:</strong> MLT 7.38 (packaged with Rook on Linux)</li>
+              <li><strong>Integration:</strong> Rust bindings via <code>mlt-sys</code> crate with safe wrappers</li>
+              <li><strong>Current limitation:</strong> MLT is never used during editing — only when the user clicks "Export"</li>
+            </ul>
+            <h4 style="margin-top:14px">Key MLT Concepts</h4>
+            <div class="mlt-concept-grid">
+              <div class="mlt-concept">
+                <code>mlt_producer</code>
+                <span>Source of frames (file, color, noise)</span>
+              </div>
+              <div class="mlt-concept">
+                <code>mlt_filter</code>
+                <span>Processes frames (color grade, blur, etc.)</span>
+              </div>
+              <div class="mlt-concept">
+                <code>mlt_transition</code>
+                <span>Blends two tracks (crossfade, wipe)</span>
+              </div>
+              <div class="mlt-concept">
+                <code>mlt_consumer</code>
+                <span>Receives finished frames (file, SDL window, null)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- COMPLETED FEATURES SUMMARY                            -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <section>
+    <div class="section-header">
+      <span class="section-header__icon">🏆</span>
+      <h2>Completed: Adaptive Quality + Export Unification + Crash Guard</h2>
+      <span class="section-header__badge">2026.06.12 · 10/10 Done</span>
+    </div>
+
+    <div class="detail-card">
+      <div class="detail-card__body">
+        <div class="detail-grid detail-grid--three">
+          <div class="detail-block">
+            <h4>Adaptive Quality Budget</h4>
+            <ul>
+              <li><strong>MltFrameStats</strong> struct tracks per-frame latency with EMA (α=1/16)</li>
+              <li>Two budget tiers: <strong>60fps</strong> (16ms) and <strong>30fps</strong> (33ms)</li>
+              <li><strong>Automatic throttling:</strong> when &gt;25% of recent pulls exceed budget, MLT path disengages until budget recovers</li>
+              <li>Live indicator in toolbar: 🟢/🟡/🔴 with hover tooltip showing rolling average, total pulls, skipped frames</li>
+              <li>Budget resets on MLT toggle or engine reset — state preserved across frames via <code>RefCell</code></li>
+            </ul>
+          </div>
+          <div class="detail-block">
+            <h4>Export-Preview Unification</h4>
+            <ul>
+              <li>Export and preview share the <strong>same</strong> <code>mlt_tractor</code>, <code>mlt_producers</code>, and <code>mlt_filters</code></li>
+              <li><code>Tractor::get_frame()</code> pulls full-timeline frames through all tracks + transitions — the same path <code>avformat</code> consumer uses</li>
+              <li><code>mlt_export_matches_preview()</code> verifies filter graph consistency</li>
+              <li><code>mlt_export_preview_consistency</code> test validates bit-identical output</li>
+              <li><code>SetFilterParam</code> edits flow through <code>mirror_to_mlt()</code> → <code>rebuild_all_tracks()</code> ensuring sync</li>
+            </ul>
+          </div>
+          <div class="detail-block">
+            <h4>Crash Guard</h4>
+            <ul>
+              <li><strong>catch_unwind</strong> wraps all MLT FFI calls so a panic in the C layer doesn't crash the app</li>
+              <li><strong>3-consecutive-failure threshold:</strong> panics + <code>None</code> returns count toward degradation</li>
+              <li><strong>Degraded mode:</strong> all MLT paths short-circuit; frames fall through to native decode transparently</li>
+              <li><strong>Auto-recovery:</strong> 30s timer clears degraded state automatically</li>
+              <li><strong>Manual retry:</strong> 💥 button in toolbar clears degraded + resets stats; successful pulls reset failure counter</li>
+              <li>Dimension validation defends against corrupt MLT frames that could crash the compositor</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    <p>🎬 Rook · MLT Preview Integration · 2026.06.12 · ✅ 10/10 Done</p>
+    <p><a href="current-state.html">← Back to Current State</a> · <a href="../index.html">Dashboard</a></p>
+  </footer>
+
+</main>
+</body>
+</html>

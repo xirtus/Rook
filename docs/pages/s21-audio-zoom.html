@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>S21 — Audio + Zoom — Rook</title>
+<link rel="stylesheet" href="../css/rook.css">
+</head>
+<body>
+<main class="page">
+
+  <nav class="site-nav">
+    <a href="../index.html" class="site-nav__logo">🎬 Rook</a>
+    <div class="site-nav__links">
+      <a href="../index.html">Dashboard</a>
+      <a href="sessions.html">Sessions</a>
+      <a href="s22-av-effects.html">S22</a>
+      <a href="s21-audio-zoom.html" class="active">S21</a>
+      <a href="s20-drag-fix.html">S20</a>
+    </div>
+  </nav>
+
+  <p class="eyebrow">Session 21 — 2026‑06‑11 · Audio: FIXED ✅ · Pinch-Zoom: STALLED 🔴 · Zoom Limit: FIXED ✅</p>
+  <h1>🔊 Audio Playback Restored · 🔍 Pinch-to-Zoom Root-Caused · 📏 Zoom Minimum Expanded</h1>
+  <p class="section-note">
+    Session 20's audio regression was diagnosed and fixed. The pinch-to-zoom problem was investigated
+    exhaustively — the root cause lies below egui's abstraction layer and requires a different approach.
+    The zoom minimum was dropped from 0.250 px/frame to 0.001 px/frame so the entire timeline fits on screen.
+  </p>
+
+  <h3>🔊 Audio: Root Cause &amp; Fix</h3>
+  <div class="card-grid">
+    <div class="card"><h4>The Bug</h4><p><code>AudioBridge::feed_audio_at()</code> used a <code>last_feed_pos</code> cursor to avoid re-feeding the same PCM samples. When the user seeked backward during playback, <code>time_sample</code> jumped to an earlier position but <code>start_sample = max(time_sample, last_feed_pos)</code> kept the cursor at the old forward position. No new audio was fed. The ring buffer also retained 2–10 seconds of stale audio from the previous position, emitting silence.</p></div>
+    <div class="card"><h4>The Fix (3 layers)</h4><p><strong>1. Auto-detect backward jumps</strong> — if <code>time_sample</code> jumps backward by >0.5s relative to <code>last_feed_pos</code>, clear the ring buffer and remove the feed cursor. <strong>2. Stale buffer guard</strong> — after reset, if ring still has >2s of stale data, flush it. <strong>3. New <code>seek_to()</code> method</strong> — called from <code>app.rs</code> whenever <code>|playhead − prev_playhead| > 1</code> frame.</p></div>
+  </div>
+
+  <h3>Files Changed</h3>
+  <div class="table-wrap"><table><thead><tr><th>File</th><th>Change</th></tr></thead><tbody>
+    <tr><td><code>audio/mod.rs</code></td><td>Rewrote <code>feed_audio_at()</code> with backward-jump detection, stale-buffer guard, and new <code>seek_to()</code> public method</td></tr>
+    <tr><td><code>app.rs</code></td><td>Added <code>prev_playhead</code> field; seek-detection logic calls <code>audio.seek_to()</code> on any playhead jump >1 frame</td></tr>
+  </tbody></table></div>
+
+  <h3>📏 Zoom Minimum: 0.250 → 0.001 px/frame</h3>
+  <p class="section-note">
+    The constant <code>MIN_PX_PER_FRAME</code> in <code>timeline.rs</code> was lowered from <strong>0.250</strong> to <strong>0.001</strong> — a 250× expansion of the zoom-out range. At 0.001 px/frame, a 3‑hour timeline at 30 fps (324,000 frames) renders at 324 pixels wide, comfortably fitting on any display. The old limit of 0.250 px/f meant a 30‑second clip produced a 225‑pixel rectangle, making it impossible to see an entire project at once.
+  </p>
+
+  <h3 style="color:var(--red)">🔴 Pinch-to-Zoom: Exhaustive Investigation</h3>
+  <p class="section-note"><strong>Three separate approaches were attempted. None succeeded in making a two‑finger trackpad pinch produce zoom on Linux.</strong></p>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Attempt</th><th>Mechanism</th><th>Why it failed on Linux</th></tr></thead>
+      <tbody>
+        <tr><td><strong>1. <code>MultiTouchInfo::zoom_delta</code></strong></td><td>Read <code>ui.input(|i| i.multi_touch())</code> inside the canvas closure</td><td><code>multi_touch()</code> returns <code>None</code> on Linux unless the compositor supports <code>zwp_pointer_gesture_pinch_v1</code> (Wayland) or X11 equivalent.</td></tr>
+        <tr><td><strong>2. Raw <code>Event::Touch</code> vector math</strong></td><td>Collect <code>Event::Touch</code> events, track two simultaneous touch points, compute distance delta</td><td>Touch events from a trackpad are <strong>not exposed as <code>Event::Touch</code></strong> by winit on Linux. Trackpad input goes through libinput → pointer/scroll events, never through the touch event path.</td></tr>
+        <tr><td><strong>3. Scroll-based fallback</strong></td><td>Capture <code>smooth_scroll_delta</code>; vertical scroll magnitude → zoom</td><td>During a two‑finger pinch, fingers move in <strong>opposite</strong> directions. libinput averages these into a net scroll delta of <strong>zero</strong>. No scroll events generated.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>What DOES Work for Zoom</h3>
+  <div class="card-grid">
+    <div class="card"><h4>✅ Ctrl + Scroll</h4><p>Hold Ctrl and do a two‑finger scroll (swipe up/down). Works on all platforms.</p></div>
+    <div class="card"><h4>✅ Alt + Scroll</h4><p>Hold Alt and scroll vertically on the timeline canvas. Explicit zoom shortcut.</p></div>
+    <div class="card"><h4>✅ Cmd+= / Cmd+−</h4><p>Keyboard shortcuts for discrete zoom steps (1.5× in/out).</p></div>
+    <div class="card"><h4>✅ Zoom Slider</h4><p>Logarithmic slider in the timeline toolbar, range 0.001–30.0 px/frame.</p></div>
+    <div class="card"><h4>✅ Fit / Shift+Z</h4><p>Auto-fits the entire timeline duration to the available width.</p></div>
+  </div>
+
+  <h3>🆕 Proposed New Approach: Intercept winit Events Directly</h3>
+  <div class="card-grid">
+    <div class="card" style="border-color:color-mix(in srgb,var(--accent) 40%,var(--rule) 60%)">
+      <h4>Solution: Custom winit Event Loop Hook</h4>
+      <p>Instead of using <code>eframe::run_native</code> (which hides the winit event loop), switch to a <strong>manual winit event loop</strong> with egui integration. This gives direct access to <code>WindowEvent::TouchpadMagnify</code> and raw <code>WindowEvent::Touch</code> events before egui processes them.</p>
+      <p><strong>Architecture:</strong> Replace <code>eframe::run_native</code> with custom winit event loop. Intercept <code>WindowEvent::TouchpadMagnify(delta)</code>. Forward zoom delta to timeline via shared <code>Arc&lt;AtomicF32&gt;</code> or channel. egui integration via <code>egui_winit</code> + <code>egui_wgpu</code> — same render backend.</p>
+      <p><strong>Pros:</strong> guaranteed to work on any platform. <strong>Cons:</strong> significant refactor (~200–400 LOC); breaks eframe persistence/icon/native dialog integration.</p>
+    </div>
+    <div class="card" style="border-color:color-mix(in srgb,var(--amber) 30%,var(--rule) 70%)">
+      <h4>Alternative: libinput‑gestures or touchegg</h4>
+      <p>Keep eframe architecture. Use a daemon‑based approach where <code>libinput‑gestures</code> or <code>touchegg</code> maps pinch gestures to keyboard shortcuts (e.g., pinch → Ctrl+= / Ctrl+−). Rook already handles these shortcuts. <strong>Pros:</strong> zero code changes. <strong>Cons:</strong> requires separate daemon install.</p>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <p>🎬 Rook · Session 21 — Audio + Zoom · 2026.06.11</p>
+    <p><a href="sessions.html">← All Sessions</a> · <a href="s22-av-effects.html">← S22</a> · <a href="s20-drag-fix.html">S20 →</a></p>
+  </footer>
+
+</main>
+</body>
+</html>

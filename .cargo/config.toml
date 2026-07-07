@@ -1,0 +1,7 @@
+# Rook — override global target so we build for the host (Linux)
+[build]
+target = "x86_64-unknown-linux-gnu"
+
+[env]
+PKG_CONFIG_PATH = { value = "/home/xirtus_arch/.local/lib/pkgconfig", relative = false }
+MLT_REPOSITORY = { value = "/home/xirtus_arch/.local/lib/mlt-7", relative = false }

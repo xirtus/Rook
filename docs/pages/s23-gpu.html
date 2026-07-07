@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>S23 — GPU Compositor — Rook</title>
+<link rel="stylesheet" href="../css/rook.css">
+</head>
+<body>
+<main class="page">
+
+  <nav class="site-nav">
+    <a href="../index.html" class="site-nav__logo">🎬 Rook</a>
+    <div class="site-nav__links">
+      <a href="../index.html">Dashboard</a>
+      <a href="sessions.html">Sessions</a>
+      <a href="s23-gpu.html" class="active">S23</a>
+      <a href="s22-av-effects.html">S22</a>
+      <a href="s21-audio-zoom.html">S21</a>
+    </div>
+  </nav>
+
+  <p class="eyebrow">Session 23 — 2026‑06‑11 · GPU Compositor: WIRED ✅ · eframe → wgpu backend ✅ · Render-target pool ✅</p>
+  <h1>⚡ GPU Compositor Live — Transform/Blend/Mask on wgpu, CPU Composite Retired from the Hot Path</h1>
+  <p class="section-note">
+    The 824-line wgpu compositor pipeline is now actually called. Preview frames are composited
+    on the GPU (quad transform + 17 blend modes + masks via WGSL) and painted as a native wgpu
+    texture — no per-pixel CPU composite loop, no per-frame <code>ColorImage</code> re-upload.
+    Effects stay on the CPU for now, applied once to the <em>source</em> texture before upload
+    (cached by param hash), so all 20 working effects survive unchanged. The CPU path remains as
+    automatic fallback (glow backend, scopes overlay, GPU error). Confirmed in-app with real
+    video: <code>[frame_gpu] TIMING … composite=3–8 ms</code> at 480×270 with 2 layers, plus a new
+    headless pixel-readback test.
+  </p>
+
+  <h3>Why the Pipeline Was Dead — Three Blockers</h3>
+  <div class="card-grid">
+    <div class="card"><h4>1. Feature flag never existed</h4><p><code>pipeline.rs</code> was gated behind <code>#[cfg(feature = "compositor-pipeline")]</code> — but the feature was never declared in <code>rook-renderer/Cargo.toml</code>. The file never compiled, so its other bugs went unnoticed.</p></div>
+    <div class="card"><h4>2. Written for the wrong wgpu</h4><p>The code used wgpu ≥ 25 API plus a dead block referencing a nonexistent <code>shaders/fullscreen.wgsl</code>. Ported to wgpu 24 — the version egui-wgpu 0.31 ships — and bumped <code>rook-renderer</code> from wgpu 22.</p></div>
+    <div class="card"><h4>3. Broken shader interface</h4><p>The inline fullscreen vertex shader output only <code>@builtin(position)</code>, but all three fragment shaders expect <code>@location(0) tex_coord</code> — pipeline creation would have failed validation. Rewrote the VS to emit tex_coords (with the NDC→framebuffer y-flip).</p></div>
+  </div>
+
+  <h3>Architecture</h3>
+  <div class="card-grid">
+    <div class="card"><h4>eframe → wgpu backend</h4><p><code>renderer: eframe::Renderer::Wgpu</code> + the <code>wgpu</code> feature. <code>cc.wgpu_render_state</code> (device/queue/egui renderer) is threaded main → RookApp → PreviewPanel. On glow or missing render state, everything falls back to the CPU path untouched.</p></div>
+    <div class="card"><h4>composite_gpu.rs — the bridge</h4><p>New module: uploads decoded frames from the CPU <code>TextureBank</code> into the compositor's wgpu <code>TextureStore</code> (skipped when the per-texture <code>version</code> + effect-param hash are unchanged), runs <code>Compositor::render_frame</code>, and registers the output via <code>register_native_texture</code> / <code>update_egui_texture_from_wgpu_texture</code>. Preview paints the <code>egui::TextureId</code> directly.</p></div>
+    <div class="card"><h4>Decode/composite split</h4><p><code>frame_rgba()</code> was split: shared <code>decode_frame_textures()</code> (clamp, asset open, clip + transition + generator decode into the bank) feeds either <code>frame_rgba()</code> (CPU composite, unchanged behavior) or new <code>frame_gpu()</code> (GPU composite, same recomposite cache keyed on frame/size/bank-generation, plus a CPU↔GPU path-switch invalidator).</p></div>
+    <div class="card"><h4>Render-target pool</h4><p><code>render_frame</code> used to allocate scene + per-layer + per-blend textures every frame. Now targets are acquired from a free-list and recycled after each blend; the previous frame's output is handed back via <code>Compositor::recycle()</code> before the next composite. Steady-state playback allocates zero GPU textures.</p></div>
+  </div>
+
+  <h3>Semantics &amp; Caveats</h3>
+  <ul class="checklist">
+    <li class="done-item">All compositor textures are <code>Rgba8UnormSrgb</code> — GPU blends in linear space (more correct than the CPU's gamma-space blend; crossfades may look slightly different)</li>
+    <li class="done-item">Per-layer effects run on the CPU against the <em>source</em> texture pre-upload: color ops identical; spatial ops (blur/vignette) scale with source instead of canvas — fine for full-frame clips, revisit when WGSL effect passes land</li>
+    <li class="done-item">Scopes overlay forces the CPU path (it needs readable pixels) — GPU readback for scopes is future work</li>
+    <li class="done-item">Scene-wide effects still skipped in both paths (parity)</li>
+    <li class="done-item">Preview indicator now shows <strong>GPU</strong> (cyan) when the wgpu path painted the frame</li>
+  </ul>
+
+  <h3>Files Changed This Session</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>File</th><th>Changes</th></tr></thead>
+      <tbody>
+        <tr><td><code>rook-renderer/Cargo.toml</code></td><td>wgpu 22 → 24; declare <code>compositor-pipeline</code> feature (was referenced but never defined)</td></tr>
+        <tr><td><code>rook-renderer/src/compositor/pipeline.rs</code></td><td>wgpu 24 port, fixed fullscreen VS (tex_coord output), deleted dead broken shader block, render-target pool (<code>acquire</code>/<code>recycle</code>), <code>render_frame</code> takes <code>&amp;mut self</code></td></tr>
+        <tr><td><code>rook-renderer/src/lib.rs</code>, <code>src/preview.rs</code></td><td><code>entry_point: Some(…)</code> (wgpu 23+ API)</td></tr>
+        <tr><td><code>rook-renderer/tests/compositor_pipeline.rs</code></td><td>New headless test: 2-layer composite + opacity blend + pool reuse + missing-texture error, with pixel readback asserts</td></tr>
+        <tr><td><code>Cargo.toml</code> (workspace)</td><td>eframe + <code>wgpu</code> feature</td></tr>
+        <tr><td><code>rook-ui/Cargo.toml</code></td><td>rook-renderer <code>compositor-pipeline</code> feature; direct <code>wgpu = "24"</code> dep</td></tr>
+        <tr><td><code>rook-ui/src/main.rs</code></td><td><code>Renderer::Wgpu</code>; pass <code>cc.wgpu_render_state</code> into the app</td></tr>
+        <tr><td><code>rook-ui/src/app.rs</code></td><td><code>set_wgpu_render_state()</code> forwarder</td></tr>
+        <tr><td><code>rook-ui/src/panels/composite_gpu.rs</code></td><td><strong>New</strong>: TextureBank→wgpu upload (version + effect-hash cached), CPU effects pre-upload, native egui texture registration, prev-output recycling</td></tr>
+        <tr><td><code>rook-ui/src/panels/composite_cpu.rs</code></td><td><code>StoredTexture.version</code>; <code>apply_effect_cpu</code> made crate-visible</td></tr>
+        <tr><td><code>rook-ui/src/panels/preview.rs</code></td><td><code>decode_frame_textures()</code> extraction, <code>frame_gpu()</code>, GPU-first/CPU-fallback wiring in <code>show()</code>, GPU paint path + indicator</td></tr>
+        <tr><td><code>rook-ui/src/panels/video_preview.rs</code></td><td>Per-asset LRU frame ring (<code>cache_insert</code>/<code>cache_get</code>, 64 MB budget), latest-wins request coalescing, <code>spawn_decode()</code> factored out, 4 unit tests</td></tr>
+        <tr><td><code>rook-ui/src/app.rs</code></td><td><code>ROOK_IMPORT</code> env-var auto-import at startup (testing/automation hook)</td></tr>
+        <tr><td><code>rook-ui/src/widgets/thumbnail.rs · waveform.rs</code></td><td>Extraction regression tests with self-generating ffmpeg fixture</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>🔎 Thumbnails &amp; Waveforms — Already Working (Stale Roadmap Entry)</h3>
+  <p class="section-note">
+    The roadmap claimed thumbnails "need paint wiring" — false. The full chain (background ffmpeg extraction → cache → timeline paint, for both video thumbs and audio waveform peaks) was already implemented and live. Verified end-to-end this session via <code>ROOK_IMPORT</code> auto-import, in-app screenshot with generated test asset showing real thumbnails on video clips, real sine waveform on audio clips, and the cyan <strong>GPU</strong> indicator on the preview. Extraction regression tests added.
+  </p>
+
+  <h3>🌀 Scrub Smoothness — Frame Ring + Latest-Wins Coalescing</h3>
+  <div class="card-grid">
+    <div class="card"><h4>The Problems</h4><p>(1) Every scrub position that wasn't the immediately-cached frame cost a full flush-seek + GOP preroll. (2) Requests arriving while a decode was in flight were <em>dropped</em>: scrub fast, release the mouse mid-decode, and the preview rested on a stale frame until the next unrelated repaint asked again.</p></div>
+    <div class="card"><h4>The Fix</h4><p>Per-asset <strong>LRU frame ring</strong> (64 MB budget, 4–120 frames depending on resolution): re-scrubbing a visited region returns instantly from cache, zero decoder traffic. Plus <strong>latest-wins coalescing</strong>: the newest request made during an in-flight decode is remembered and dispatched the moment the decoder returns — intermediate positions are skipped, the final position is never lost. 4 new unit tests cover hit/miss, budget eviction, LRU touch, and reinsert dedup.</p></div>
+  </div>
+
+  <footer class="site-footer">
+    <p>🎬 Rook · Session 23 — GPU Compositor · 2026.06.11</p>
+    <p><a href="sessions.html">← All Sessions</a> · <a href="s22-av-effects.html">S22 →</a></p>
+  </footer>
+
+</main>
+</body>
+</html>

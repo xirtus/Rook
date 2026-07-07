@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>S22 — A/V + Effects + Editing — Rook</title>
+<link rel="stylesheet" href="../css/rook.css">
+</head>
+<body>
+<main class="page">
+
+  <nav class="site-nav">
+    <a href="../index.html" class="site-nav__logo">🎬 Rook</a>
+    <div class="site-nav__links">
+      <a href="../index.html">Dashboard</a>
+      <a href="sessions.html">Sessions</a>
+      <a href="s23-gpu.html">S23</a>
+      <a href="s22-av-effects.html" class="active">S22</a>
+      <a href="s21-audio-zoom.html">S21</a>
+    </div>
+  </nav>
+
+  <p class="eyebrow">Session 22 — 2026‑06‑11 · Video: FIXED ✅ · Audio: FIXED ✅ · 9 Effects Wired ✅ · Title Text ✅ · Drag/Select/Snap Overhaul ✅</p>
+  <h1>🎬 A/V Playback Working · 20/30 Effects Live · Real Title Text · Editing UX Overhaul</h1>
+  <p class="section-note">
+    Both playback paths fixed and confirmed working. The critical-section backlog was burned down:
+    title text renders with a real font, 9 more effects do real pixel work (20 of 30 total), and the
+    LUT loader parses <code>.cube</code> files. Editing got a full pass: spacebar play/pause,
+    shift+click multi-select, lasso selection, magnetic snapping (was silently dead), and three
+    real drag bugs fixed — including one that permanently deleted clips. 21 unit tests pass.
+  </p>
+
+  <h3>🎥 Video Preview Glitch — Root Cause &amp; Fix</h3>
+  <div class="card-grid">
+    <div class="card"><h4>The Bug: Seek-Thrash</h4><p>The video bridge spawned a decode thread per frame with <code>need_seek = source_frame != last_frame + 1</code>. During playback the decoder lags the playhead by a few frames (composite ≈ 33 ms), so the gap was never exactly +1 — every frame triggered a full GStreamer flush-seek (~8 frames long). Video froze, jumped, froze.</p></div>
+    <div class="card"><h4>The Fix</h4><p>Seek only on a backward jump or a forward gap &gt; 1 second. Small forward gaps use the streaming path — the pipeline is already PLAYING and pulls to the target far faster than a flush-seek. <code>video_preview.rs</code>, ~10 lines.</p></div>
+  </div>
+
+  <h3>🔊 Audio Ring-Buffer Churn — Root Cause &amp; Fix</h3>
+  <div class="card-grid">
+    <div class="card"><h4>The Bug: False Backward-Seek Every Frame</h4><p>S21's backward-seek detection compared the playhead against <code>last_feed_pos</code> — but the feed cursor legitimately runs up to ~3 s <em>ahead</em> of the playhead (pre-buffer). The &gt;0.5 s check fired on every normal forward frame: ring buffer cleared + 1 s of PCM re-fed every frame. Massive wasted CPU contributing to slow frames.</p></div>
+    <div class="card"><h4>The Fix</h4><p>New <code>last_time_sample</code> map tracks the <em>previous playhead position</em> per asset; backward detection compares against that instead of the feed cursor. Cleared in <code>play()</code>/<code>stop()</code>/<code>seek_to()</code>. Audio + video playback now both confirmed working.</p></div>
+  </div>
+
+  <h3>🔤 Title Text — Real Font Rasterization</h3>
+  <p class="section-note">
+    <code>title_text_rgba()</code> replaces the blocky placeholder: rasterizes with <code>ab_glyph</code> using egui's embedded Ubuntu-Light TTF (no new assets). Multi-line, centered, kerned, 2 px black outline. A new generator cache hashes params + canvas size so titles rasterize once instead of every frame.
+  </p>
+
+  <h3>✨ 9 More Effects Wired (20/30 Total)</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Effect</th><th>Implementation</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Glow</strong></td><td>Bright-pass (luma &gt; 0.6) + separable box blur ×2, additive blend</td></tr>
+        <tr><td><strong>Luma Key</strong></td><td>Smoothstep alpha around threshold ± tolerance</td></tr>
+        <tr><td><strong>Distort</strong></td><td>Barrel/pincushion radial remap r′ = r·(1 + k1·r² + k2·r⁴), bilinear</td></tr>
+        <tr><td><strong>Noise</strong></td><td>PCG-style hash, frame-seeded (animates), mono/color modes</td></tr>
+        <tr><td><strong>Color Curves</strong></td><td>256-entry LUTs from control points, per-channel + master</td></tr>
+        <tr><td><strong>Color Wheels</strong></td><td>Lift/gamma/gain via luma-weighted RGB shifts from hue/sat/bright</td></tr>
+        <tr><td><strong>Text Overlay</strong></td><td>ab_glyph rasterization onto the layer</td></tr>
+        <tr><td><strong>Timecode</strong></td><td>HH:MM:SS:FF from frame + fps uniforms, top/center/bottom anchor</td></tr>
+        <tr><td><strong>LUT Loader</strong></td><td><code>.cube</code> parser (LUT_3D_SIZE, DOMAIN_MIN/MAX), global path-keyed cache, trilinear sampling</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="section-note">Still no-op: <strong>EQ, Compressor, Limiter, NoiseGate, Reverb, Delay, Pitch Shift</strong> (audio DSP — needs processing hook in <code>AudioBridge</code>'s PCM feed path) and <strong>Transform</strong> (overlaps clip transform — needs design decision).</p>
+
+  <h3>⌨️ Spacebar Play/Pause</h3>
+  <p class="section-note">Never existed — both <code>timeline.rs</code> and <code>app.rs</code> had stub comments each claiming the other handled it. Plain Space now toggles play/pause in <code>app.rs</code> (wraps to frame 0 at timeline end; suppressed while a text field has focus).</p>
+
+  <h3>🖱 Clip Drag — Three Real Bugs Fixed</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Bug</th><th>Root Cause</th><th>Fix</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Cross-track drag silently dead</strong></td><td><code>visual_track_ys</code> stores absolute screen Y, but all 4 <code>pixel_to_track_idx</code> call sites passed relative Y — target track was always <code>None</code></td><td>Pass absolute <code>pos.y</code> at all call sites</td></tr>
+        <tr><td><strong>Clips permanently deleted</strong></td><td>Mid-drag reparent did <code>remove_clip</code> → <code>insert_clip</code>; <code>insert_clip</code> rejects overlaps and the <code>Err</code> was ignored — clip dropped on the floor</td><td>Push directly into the target track (transient overlap resolved on release), put-back fallback</td></tr>
+        <tr><td><strong>Drag-left never reordered</strong></td><td><code>resolve_overlaps_on_track</code> sorted by start — dropped clip always pushed back right, "sprang back"</td><td>Order by clip <em>midpoint</em>, moved clips win ties — drop mostly-left of a neighbor takes the earlier slot</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>🎯 Multi-Select + Lasso</h3>
+  <div class="card-grid">
+    <div class="card"><h4>✅ Shift+Click Fixed</h4><p>Was a no-op for linked A/V clips. New <code>select_clip_with_modifiers()</code> — Shift+click toggles the whole link group. Drag start on an already-selected clip keeps selection intact. Shift+click on empty space no longer wipes the selection.</p></div>
+    <div class="card"><h4>✅ Lasso Selection — New</h4><p>Press empty track area + drag (Select tool) → rubber-band rectangle. Live selection update each frame, linked peers included, Shift extends. Translucent blue rect + border. <code>drag_to_scroll(false)</code> on the timeline ScrollArea.</p></div>
+  </div>
+
+  <h3>🧲 Magnetic Snapping — Was Silently Dead, Now Real</h3>
+  <div class="card-grid">
+    <div class="card"><h4>Why It Never Worked</h4><p><code>snap_frame()</code> built candidates with <code>pixel_to_frame(cg.x)</code> — <code>cg.x</code> is <em>absolute screen x</em>, so candidates were garbage frame numbers offset by thousands. Nothing was ever within the 8 px threshold.</p></div>
+    <div class="card"><h4>New <code>snap_drag_delta()</code></h4><p>All in frame space from the project model. <strong>Both edges</strong> of the grabbed clip snap to every other clip's start/end + playhead + frame 0 — nearest wins. Own edges excluded. Zoom-independent 8 px threshold. Orange vertical guide line while the magnet is engaged. <code>N</code> still toggles snapping.</p></div>
+  </div>
+
+  <h3>Files Changed</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>File</th><th>Changes</th></tr></thead>
+      <tbody>
+        <tr><td><code>panels/video_preview.rs</code></td><td>Seek-thrash fix: sequential decode for small forward gaps</td></tr>
+        <tr><td><code>audio/mod.rs</code></td><td><code>last_time_sample</code> tracking; backward-seek detection vs previous playhead</td></tr>
+        <tr><td><code>app.rs</code></td><td>Spacebar play/pause toggle</td></tr>
+        <tr><td><code>panels/preview.rs</code></td><td><code>title_text_rgba()</code> (ab_glyph), generator param-hash cache, 9 new <code>effect_to_pass</code> arms</td></tr>
+        <tr><td><code>panels/composite_cpu.rs</code></td><td>9 CPU effect implementations, <code>.cube</code> parser + LUT cache + trilinear sampler, <code>draw_text_on_rgba()</code></td></tr>
+        <tr><td><code>panels/timeline.rs</code></td><td>Coordinate fixes, clip-loss fix, midpoint reorder, <code>select_clip_with_modifiers()</code>, lasso state/update/paint, <code>snap_drag_delta()</code> + guide, <code>drag_to_scroll(false)</code></td></tr>
+        <tr><td><code>Cargo.toml</code> (rook-ui)</td><td>+ <code>ab_glyph = "0.2"</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <footer class="site-footer">
+    <p>🎬 Rook · Session 22 — A/V + Effects + Editing · 2026.06.11</p>
+    <p><a href="sessions.html">← All Sessions</a> · <a href="s23-gpu.html">← S23</a> · <a href="s21-audio-zoom.html">S21 →</a></p>
+  </footer>
+
+</main>
+</body>
+</html>

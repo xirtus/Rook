@@ -1,0 +1,1122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rook · Development Dashboard · 2026-06-13</title>
+<link rel="stylesheet" href="css/rook.css">
+</head>
+<body>
+<main class="page">
+
+  <nav class="site-nav">
+    <a href="index.html" class="site-nav__logo">🎬 Rook</a>
+    <div class="site-nav__links">
+      <a href="index.html" class="active">Dashboard</a>
+      <a href="#ai-inference">AI Inference</a>
+      <a href="#roadmap">Roadmap</a>
+      <a href="#bugs">Bugs</a>
+      <a href="pages/ai-roadmap.html">AI Roadmap</a>
+      <a href="pages/agent-parity.html">Agent Parity</a>
+      <a href="pages/media-suite.html">Media Suite</a>
+      <a href="pages/two-month-roadmap.html">2-Month Plan</a>
+      <a href="pages/current-state.html">Current State</a>
+      <a href="pages/features.html">Features</a>
+      <a href="pages/sessions.html">Sessions</a>
+    </div>
+  </nav>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- HERO                                                -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <div class="hero">
+    <p class="eyebrow">Rook · Video Editor · Last Assessed 2026‑06‑13</p>
+    <h1>Development Status</h1>
+    <p class="subtitle">
+      A native video editing application written in Rust. AI generation pipelines
+      (MusicGen, Ken Burns, Pyramid Flow, WanVideo, CogVideoX) ported from Python
+      to pure Rust with procedural fallbacks. VRAM-aware model dispatch. Semantic
+      editing foundation complete.
+    </p>
+    <div class="badge-row">
+      <a href="pages/features.html" class="badge pct">280/280 checklist</a>
+      <a href="#ai-inference" class="badge pct">AI inference: Rust-native</a>
+      <a href="#ai-inference" class="badge pct">42 semantic tests green</a>
+      <a href="pages/s23-gpu.html" class="badge pct">GPU compositor live</a>
+      <a href="pages/s18-linux-video.html" class="badge pct">Linux: video + audio ✅</a>
+      <a href="#bugs" class="badge" style="background:var(--red-bg);border-color:color-mix(in srgb,var(--red) 30%,var(--rule) 70%);color:var(--red)">📤 Export: broken 🔧</a>
+      <a href="#bugs" class="badge" style="background:var(--amber-bg);border-color:color-mix(in srgb,var(--amber) 30%,var(--rule) 70%);color:var(--amber)">⌨️ Agent text capture bug</a>
+      <a href="pages/current-state.html" class="badge" style="background:var(--amber-bg);border-color:color-mix(in srgb,var(--amber) 30%,var(--rule) 70%);color:var(--amber)">Pre-alpha</a>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- KEY STATS                                           -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <div class="stat-grid">
+    <a href="pages/features.html" class="stat" style="text-decoration:none">
+      <div class="stat__num">280</div>
+      <div class="stat__label">Feature Checklist Items</div>
+    </a>
+    <a href="#roadmap" class="stat" style="text-decoration:none">
+      <div class="stat__num" style="color:var(--amber)">14</div>
+      <div class="stat__label">Remaining Phases</div>
+    </a>
+    <a href="pages/sessions.html" class="stat" style="text-decoration:none">
+      <div class="stat__num" style="color:var(--blue)">23</div>
+      <div class="stat__label">Development Sessions</div>
+    </a>
+    <a href="#ai-inference" class="stat" style="text-decoration:none">
+      <div class="stat__num" style="color:var(--teal)">42</div>
+      <div class="stat__label">Tests Passing</div>
+    </a>
+    <a href="#ai-inference" class="stat" style="text-decoration:none">
+      <div class="stat__num" style="color:var(--green)">16</div>
+      <div class="stat__label">AI Rust Modules</div>
+    </a>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- SYSTEM ARCHITECTURE MAP                              -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <section>
+    <div class="section-header">
+      <span class="section-header__icon">🗺️</span>
+      <h2>System Architecture</h2>
+      <span class="section-header__badge">Map</span>
+    </div>
+
+    <div class="arch-map">
+      <div class="arch-map__title">Crate Topology &amp; Data Flow</div>
+      <div class="arch-map__subtitle">Rust workspace — 5 semantic crates + egui frontend + wgpu backend</div>
+
+      <div class="map-layers">
+        <!-- Layer: Frontend -->
+        <div class="map-layer">
+          <div class="map-layer__label">🎨 Presentation Layer</div>
+          <div class="map-nodes">
+            <a href="pages/system-architecture.html#presentation" class="map-node map-node--link">
+              <span class="map-node__icon">🖥️</span>
+              <div class="map-node__name">egui UI</div>
+              <div class="map-node__detail">eframe · panels</div>
+            </a>
+            <a href="pages/system-architecture.html#preview-detail" class="map-node map-node--link">
+              <span class="map-node__icon">🎬</span>
+              <div class="map-node__name">Preview</div>
+              <div class="map-node__detail">wgpu · 3–8ms</div>
+            </a>
+            <a href="pages/system-architecture.html#timeline-detail" class="map-node map-node--link">
+              <span class="map-node__icon">📝</span>
+              <div class="map-node__name">Timeline</div>
+              <div class="map-node__detail">drag · snap · blade</div>
+            </a>
+          </div>
+        </div>
+
+        <!-- Layer: Engine -->
+        <div class="map-layer">
+          <div class="map-layer__label">⚙️ Engine Layer</div>
+          <div class="map-nodes">
+            <a href="pages/system-architecture.html#rook-semantic" class="map-node map-node--link">
+              <span class="map-node__icon">🧠</span>
+              <div class="map-node__name">rook-semantic</div>
+              <div class="map-node__detail">event graph · ranking</div>
+            </a>
+            <a href="pages/system-architecture.html#rook-engine" class="map-node map-node--link">
+              <span class="map-node__icon">🔧</span>
+              <div class="map-node__name">rook-engine</div>
+              <div class="map-node__detail">compositor · effects</div>
+            </a>
+            <a href="pages/system-architecture.html#rook-jobs" class="map-node map-node--link">
+              <span class="map-node__icon">📦</span>
+              <div class="map-node__name">rook-jobs</div>
+              <div class="map-node__detail">analysis queue</div>
+            </a>
+          </div>
+        </div>
+
+        <!-- Layer: Data -->
+        <div class="map-layer">
+          <div class="map-layer__label">💾 Data Layer</div>
+          <div class="map-nodes">
+            <a href="pages/system-architecture.html#rook-project-db" class="map-node map-node--link">
+              <span class="map-node__icon">🗄️</span>
+              <div class="map-node__name">rook-project-db</div>
+              <div class="map-node__detail">SQLite · schema</div>
+            </a>
+            <a href="pages/system-architecture.html#rook-ipc" class="map-node map-node--link">
+              <span class="map-node__icon">📡</span>
+              <div class="map-node__name">rook-ipc</div>
+              <div class="map-node__detail">sidecar channel</div>
+            </a>
+            <a href="pages/system-architecture.html#media-io" class="map-node map-node--link">
+              <span class="map-node__icon">📼</span>
+              <div class="map-node__name">Media I/O</div>
+              <div class="map-node__detail">FFmpeg · decode</div>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- AI PIPELINE VISUALIZATION                           -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <section>
+    <div class="section-header">
+      <span class="section-header__icon">🔗</span>
+      <h2>AI Semantic Pipeline</h2>
+      <span class="section-header__badge">Data Flow</span>
+    </div>
+
+    <div class="arch-map">
+      <div class="arch-map__title">End-to-End Semantic Workflow</div>
+      <div class="arch-map__subtitle">Proxy → Sidecar → Event Graph → Ranking → Edit Plan → Timeline Injection</div>
+
+      <div class="pipeline-viz">
+        <div class="pipeline-flow">
+          <a href="pages/ai-pipeline.html#media-proxy" class="pipeline-step pipeline-step--link">
+            <div class="pipeline-icon">📼</div>
+            <div class="pipeline-label">Media Proxy</div>
+            <div class="pipeline-sublabel">720p H.264</div>
+          </a>
+          <div class="pipeline-arrow">→</div>
+          <a href="pages/ai-pipeline.html#sidecar" class="pipeline-step pipeline-step--link">
+            <div class="pipeline-icon">📋</div>
+            <div class="pipeline-label">Sidecar File</div>
+            <div class="pipeline-sublabel">JSON metadata</div>
+          </a>
+          <div class="pipeline-arrow">→</div>
+          <a href="pages/ai-pipeline.html#analysis" class="pipeline-step pipeline-step--link">
+            <div class="pipeline-icon">🔍</div>
+            <div class="pipeline-label">Analysis</div>
+            <div class="pipeline-sublabel">8 adapters</div>
+          </a>
+          <div class="pipeline-arrow">→</div>
+          <a href="pages/ai-pipeline.html#event-graph" class="pipeline-step pipeline-step--link">
+            <div class="pipeline-icon">🕸️</div>
+            <div class="pipeline-label">Event Graph</div>
+            <div class="pipeline-sublabel">Semantic events</div>
+          </a>
+          <div class="pipeline-arrow">→</div>
+          <a href="pages/ai-pipeline.html#ranking" class="pipeline-step pipeline-step--link">
+            <div class="pipeline-icon">📊</div>
+            <div class="pipeline-label">Ranking</div>
+            <div class="pipeline-sublabel">Interest scoring</div>
+          </a>
+          <div class="pipeline-arrow">→</div>
+          <a href="pages/ai-pipeline.html#edit-plan" class="pipeline-step pipeline-step--link">
+            <div class="pipeline-icon">📝</div>
+            <div class="pipeline-label">Edit Plan</div>
+            <div class="pipeline-sublabel">Timeline ops</div>
+          </a>
+          <div class="pipeline-arrow">→</div>
+          <a href="pages/ai-pipeline.html#timeline-inject" class="pipeline-step pipeline-step--link">
+            <div class="pipeline-icon">🎬</div>
+            <div class="pipeline-label">Timeline</div>
+            <div class="pipeline-sublabel">Injected edits</div>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- AI INFERENCE — RUST PORT STATUS                      -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <section id="ai-inference">
+    <div class="section-header">
+      <span class="section-header__icon">🦀</span>
+      <h2>AI Inference · Rust Port Status</h2>
+      <span class="section-header__badge">16 Modules</span>
+    </div>
+    <p class="section-note">
+      All Python AI backends (WanVideo, MusicGen, CogVideoX, Pyramid Flow) have been
+      replaced with pure Rust implementations. Real candle-based model inference is
+      gated behind <code>--features candle</code>; procedural fallbacks always work on CPU.
+    </p>
+
+    <div class="table-wrap">
+    <table>
+      <thead><tr><th>Module</th><th>Status</th><th>Lines</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><strong>Ken Burns</strong></td>
+          <td><span class="done-badge">✅ Complete</span></td>
+          <td>~350</td>
+          <td>Procedural Ken Burns video — gradient images, camera pan/zoom, always works CPU</td>
+        </tr>
+        <tr>
+          <td><strong>MusicGen</strong></td>
+          <td><span class="done-badge">✅ Complete</span></td>
+          <td>~770</td>
+          <td>3-tier: candle → ONNX → procedural synth. Autoregressive token sampler with top-k + temp + CFG. Multi-codebook EnCodec decoder (fundamental, harmonics, filter, transients). Procedural ADSR synth with chord progressions + reverb.</td>
+        </tr>
+        <tr>
+          <td><strong>Flash Attention</strong></td>
+          <td><span class="done-badge">✅ Complete</span></td>
+          <td>~260</td>
+          <td>Flash Attention 2 in pure Rust — tiled QKV, incremental softmax, O(N) memory</td>
+        </tr>
+        <tr>
+          <td><strong>VRAM Fallback</strong></td>
+          <td><span class="done-badge">✅ Complete</span></td>
+          <td>~240</td>
+          <td>VRAM-aware dispatch chain: CogVideoX 6B → 2B → Wan 2.2 → Pyramid Flow → Ken Burns</td>
+        </tr>
+        <tr>
+          <td><strong>Diffusion Scheduler</strong></td>
+          <td><span class="done-badge">✅ Complete</span></td>
+          <td>~390</td>
+          <td>DDPM, DDIM, FlowMatchEuler schedulers with beta schedules, SNR rescaling</td>
+        </tr>
+        <tr>
+          <td><strong>VAE Decoder</strong></td>
+          <td><span class="done-badge">✅ Complete</span></td>
+          <td>~290</td>
+          <td>Procedural VAE: bilinear latent→pixel upscale with sigmoid color synthesis + texture/detail modulation. Candle path skeleton ready.</td>
+        </tr>
+        <tr>
+          <td><strong>Diffusion Pipeline</strong></td>
+          <td><span class="done-badge">✅ Complete</span></td>
+          <td>~400</td>
+          <td>Full denoising loop with CFG. Prompt-guided predictions via semantic text encoder conditioning (color, texture, composition, motion biases). Noise→video→MP4.</td>
+        </tr>
+        <tr>
+          <td><strong>DiT Transformer</strong></td>
+          <td><span class="partial-badge">⚠️ Procedural done</span></td>
+          <td>~870</td>
+          <td>4 model configs (Cog2B/6B, Wan, Pyramid). Procedural forward pass with adaLN + self-attn + cross-attn + SwiGLU simulation. Candle DiTCandleModel skeleton loads safetensors; full block graph needs per-model weight key mapping.</td>
+        </tr>
+        <tr>
+          <td><strong>Text Encoder</strong></td>
+          <td><span class="done-badge">✅ Complete</span></td>
+          <td>~250</td>
+          <td>Semantic concept vocabulary (50+ words → color/texture/lighting/composition/mood vectors). Tokenization, positional encoding, layer norm. Prompt actually guides visual output now.</td>
+        </tr>
+        <tr>
+          <td><strong>Pyramid Flow</strong></td>
+          <td><span class="done-badge">✅ Complete</span></td>
+          <td>~540</td>
+          <td>3-stage pyramid pipeline (low→med→high res). Bilinear latent upsampling. Uses VAE decoder. Always works CPU.</td>
+        </tr>
+        <tr>
+          <td><strong>WanVideo 2.2</strong></td>
+          <td><span class="done-badge">✅ Complete</span></td>
+          <td>~360</td>
+          <td>Flow-matching DiT pipeline. Config validation (4n+1 frames, div-by-8). End-to-end generate working.</td>
+        </tr>
+        <tr>
+          <td><strong>CogVideoX</strong></td>
+          <td><span class="done-badge">✅ Complete</span></td>
+          <td>~375</td>
+          <td>T2V + I2V pipeline, 2B + 6B variants. DDPM scheduler. LoRA adapter support. End-to-end working.</td>
+        </tr>
+        <tr>
+          <td><strong>I2V Pipeline</strong></td>
+          <td><span class="done-badge">✅ Complete</span></td>
+          <td>~420</td>
+          <td>Image→latent→denoise→video. Image preprocessing (load, resize, normalize). Frame-0 conditioning with noise blending. Uses VAE decoder.</td>
+        </tr>
+        <tr>
+          <td><strong>LoRA Adapters</strong></td>
+          <td><span class="partial-badge">⚠️ Loading done</span></td>
+          <td>~410</td>
+          <td>Safetensors loading, rank detection from file size heuristics, stack metadata, directory scanning. Apply/merge logic stubbed.</td>
+        </tr>
+        <tr>
+          <td><strong>IPC Video Gen</strong></td>
+          <td><span class="done-badge">✅ Complete</span></td>
+          <td>~80</td>
+          <td><code>generate.video</code> with VRAM dispatch metadata. Ken Burns always available as ultimate fallback.</td>
+        </tr>
+        <tr>
+          <td><strong>IPC Music Gen</strong></td>
+          <td><span class="done-badge">✅ Complete</span></td>
+          <td>~60</td>
+          <td><code>generate.music</code> with 3-tier fallback. Imports generated WAV as asset.</td>
+        </tr>
+      </tbody>
+    </table>
+    </div>
+
+    <div class="card-grid" style="margin-top:16px;">
+      <div class="card">
+        <h4>🎵 MusicGen — Procedural Synth</h4>
+        <p>Chord progressions (I-IV-V-vi), bass/pad/melody voices with ADSR envelopes, comb reverb, hi-hat noise bursts, kick drum. Prompt-hash determines progression and key.</p>
+      </div>
+      <div class="card">
+        <h4>🎬 Ken Burns — Procedural Video</h4>
+        <p>Gradient images with HSV color ramps driven by prompt hash. Pan/zoom camera simulation across frames. Encoded to MP4 via ffmpeg subprocess. Always available, no GPU needed.</p>
+      </div>
+      <div class="card">
+        <h4>🧠 Semantic Text Encoder</h4>
+        <p>Visual concept vocabulary: "sunset"→orange, "ocean"→blue, "forest"→green, "neon"→cyan/magenta. 256-dim embeddings with color profile, texture frequency, spatial composition, lighting, and mood bands.</p>
+      </div>
+      <div class="card">
+        <h4>🔄 VRAM Dispatch Chain</h4>
+        <p>Video: CogVideoX 6B (≥14GB) → 2B (≥7GB) → Wan 2.2 (≥5GB) → Pyramid Flow (≥3GB) → Ken Burns (CPU). Audio: MusicGen Large (≥6GB) → Medium (≥3GB) → Small (≥1.5GB) → Procedural (CPU).</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- PROGRESS RINGS                                       -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <section>
+    <div class="section-header">
+      <span class="section-header__icon">💍</span>
+      <h2>Readiness Rings</h2>
+      <span class="section-header__badge">Metrics</span>
+    </div>
+
+    <div class="progress-ring-grid">
+      <!-- Ring 1: Overall -->
+      <div class="progress-ring-card">
+        <div class="progress-ring">
+          <svg viewBox="0 0 100 100">
+            <circle class="progress-ring__bg" cx="50" cy="50" r="42"/>
+            <circle class="progress-ring__fill" cx="50" cy="50" r="42"
+                    stroke-dasharray="264" stroke-dashoffset="0"/>
+          </svg>
+          <div class="progress-ring__center">
+            <span class="progress-ring__value">100%</span>
+          </div>
+        </div>
+        <div class="progress-ring-card__title">Feature Complete</div>
+        <div class="progress-ring-card__desc">280/280 checklist ✓</div>
+      </div>
+
+      <!-- Ring 2: Effects -->
+      <div class="progress-ring-card">
+        <div class="progress-ring">
+          <svg viewBox="0 0 100 100">
+            <circle class="progress-ring__bg" cx="50" cy="50" r="42"/>
+            <circle class="progress-ring__fill progress-ring__fill--amber" cx="50" cy="50" r="42"
+                    stroke-dasharray="264" stroke-dashoffset="88"/>
+          </svg>
+          <div class="progress-ring__center">
+            <span class="progress-ring__value">67%</span>
+          </div>
+        </div>
+        <div class="progress-ring-card__title">Effects Wired</div>
+        <div class="progress-ring-card__desc">20/30 live</div>
+      </div>
+
+      <!-- Ring 3: AI Inference -->
+      <div class="progress-ring-card">
+        <div class="progress-ring">
+          <svg viewBox="0 0 100 100">
+            <circle class="progress-ring__bg" cx="50" cy="50" r="42"/>
+            <circle class="progress-ring__fill progress-ring__fill--green" cx="50" cy="50" r="42"
+                    stroke-dasharray="264" stroke-dashoffset="5"/>
+          </svg>
+          <div class="progress-ring__center">
+            <span class="progress-ring__value">98%</span>
+          </div>
+        </div>
+        <div class="progress-ring-card__title">AI Inference</div>
+        <div class="progress-ring-card__desc">16 modules · 42 tests</div>
+      </div>
+
+      <!-- Ring 4: Tests -->
+      <div class="progress-ring-card">
+        <div class="progress-ring">
+          <svg viewBox="0 0 100 100">
+            <circle class="progress-ring__bg" cx="50" cy="50" r="42"/>
+            <circle class="progress-ring__fill progress-ring__fill--teal" cx="50" cy="50" r="42"
+                    stroke-dasharray="264" stroke-dashoffset="60"/>
+          </svg>
+          <div class="progress-ring__center">
+            <span class="progress-ring__value">77%</span>
+          </div>
+        </div>
+        <div class="progress-ring-card__title">Test Coverage</div>
+        <div class="progress-ring-card__desc">Expanding weekly</div>
+      </div>
+
+      <!-- Ring 5: GPU -->
+      <div class="progress-ring-card">
+        <div class="progress-ring">
+          <svg viewBox="0 0 100 100">
+            <circle class="progress-ring__bg" cx="50" cy="50" r="42"/>
+            <circle class="progress-ring__fill progress-ring__fill--blue" cx="50" cy="50" r="42"
+                    stroke-dasharray="264" stroke-dashoffset="20"/>
+          </svg>
+          <div class="progress-ring__center">
+            <span class="progress-ring__value">92%</span>
+          </div>
+        </div>
+        <div class="progress-ring-card__title">GPU Pipeline</div>
+        <div class="progress-ring-card__desc">wgpu · 3-8ms</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- NEXT 14 DEVELOPMENT PHASES — ROADMAP                 -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <section id="roadmap">
+    <div class="section-header">
+      <span class="section-header__icon">🗺️</span>
+      <h2>Next 14 Development Phases</h2>
+      <span class="section-header__badge">Roadmap</span>
+    </div>
+    <p class="section-note">
+      Ordered by priority. Each phase targets one cohesive deliverable.
+      Phases 1–3 are the immediate "tomorrow morning" tasks. Phases 1–2 are <strong style="color:var(--red)">critical blockers</strong>
+      (fonts + export broken + agent toolset gap). Phase 3 is a UX blocker (keyboard leak).
+    </p>
+
+    <ol class="phase-list">
+      <li class="phase-now">
+        <span class="phase-num">Phase 1 · Tomorrow AM</span>
+        <span class="phase-title">🔤 Switch UI fonts to Geist + Geist Mono</span>
+        <span class="phase-desc">
+          Google Fonts import already in HTML/CSS. Wire <code>egui</code> font definitions
+          in <code>rook-ui/src/app.rs</code> to use Geist as the default proportional font
+          and Geist Mono as the monospace font. Update <code>FontDefinitions</code> at
+          egui context creation. Verify in both light and dark themes.
+        </span>
+      </li>
+
+      <li class="phase-now">
+        <span class="phase-num">Phase 2 · Tomorrow AM · 🔴 CRITICAL</span>
+        <span class="phase-title">📤 Fix export — BOTH methods failed (built-in + agent)</span>
+        <span class="phase-desc">
+          <strong>Double failure:</strong> (1) Built-in export via <code>project.export</code> IPC
+          → MLT consumer produced no output file. (2) User asked AI agent to export as fallback
+          → agent responded it has no export capability in its toolset and asked the user to use
+          the built-in function (which was already broken).<br>
+          <strong>Fix:</strong> Investigate <code>rook-engine/src/engine.rs</code> export path,
+          <code>rook-mlt/src/consumer.rs</code>, and <code>project.export</code> IPC handler.
+          Verify MLT XML generation + ffmpeg consumer invocation. Add integration test.
+          <strong>Also:</strong> add <code>project.export</code> to the agent's available toolset
+          so the agent can trigger export itself as a fallback path.
+        </span>
+      </li>
+
+      <li class="phase-now">
+        <span class="phase-num">Phase 3 · Tomorrow AM</span>
+        <span class="phase-title">⌨️ Fix AI agent text input — keyboard capture isolation</span>
+        <span class="phase-desc">
+          Typing in the AI agent panel (<code>ai_agent.rs</code>) currently leaks keyboard events
+          to the main window. Spacebar starts/stops video playback. Enter triggers timeline
+          actions. Fix: add egui <code>request_keyboard_focus()</code> / <code>want_keyboard_input()</code>
+          guards. Verify the agent TextEdit widget consumes all key events when focused.
+        </span>
+      </li>
+
+      <li>
+        <span class="phase-num">Phase 4</span>
+        <span class="phase-title">🎛️ Audio DSP effects pipeline</span>
+        <span class="phase-desc">
+          Wire existing audio effect definitions (EQ, Compressor, Limiter, Reverb, Delay,
+          PitchShift, DeEsser, Expander, NoiseGate) from <code>effects_catalog_json()</code>
+          through the AudioBridge feed hook. Implement per-clip effect chain processing
+          in the audio output path. Verify with real audio playback.
+        </span>
+      </li>
+
+      <li>
+        <span class="phase-num">Phase 5</span>
+        <span class="phase-title">📊 Video scopes (histogram, waveform, vectorscope)</span>
+        <span class="phase-desc">
+          Implement GPU readback for scope data so scopes don't force CPU composite path.
+          Add histogram (RGB parade), waveform monitor (luma), and vectorscope panels
+          to the inspector. Use wgpu compute shaders for real-time scope generation.
+        </span>
+      </li>
+
+      <li>
+        <span class="phase-num">Phase 6</span>
+        <span class="phase-title">🎨 Per-layer WGSL effect passes</span>
+        <span class="phase-desc">
+          Currently effects are CPU-applied pre-upload in the GPU path. Implement proper
+          WGSL shader passes: Brightness/Contrast/Saturation, GaussianBlur, Sharpen,
+          ChromaKey/LumaKey, Transform (position/scale/rotation), Vignette, FilmGrain,
+          TextOverlay. Load shaders from <code>assets/shaders/</code>.
+        </span>
+      </li>
+
+      <li>
+        <span class="phase-num">Phase 7</span>
+        <span class="phase-title">🔌 ONNX model adapters — analysis pipeline</span>
+        <span class="phase-desc">
+          YOLO detection already works via <code>rook-models</code>. Add Whisper STT adapter
+          (speech-to-text), CLIP embedding adapter (semantic search), and scene detection
+          via ffmpeg scene-change filter. Wire through <code>AnalysisQueueManager</code>
+          → <code>rook-semantic</code> sidecar persistence.
+        </span>
+      </li>
+
+      <li>
+        <span class="phase-num">Phase 8</span>
+        <span class="phase-title">✂️ Semantic plan review UI</span>
+        <span class="phase-desc">
+          Editor panel for reviewing AI-generated rough cuts: ranked moment cards,
+          diagnostics view (pacing, coverage gaps), approve/reject/request-change
+          per decision, prerender queue visibility. Wire <code>semantic.plan.*</code>
+          IPC methods to UI actions.
+        </span>
+      </li>
+
+      <li>
+        <span class="phase-num">Phase 9</span>
+        <span class="phase-title">🖼️ I2V — image-to-video generation in UI</span>
+        <span class="phase-desc">
+          Expose image-to-video generation from the gallery/agent panel. User selects
+          a still image, writes a motion prompt, generates animated clip. Wire
+          <code>i2v_generate()</code> to IPC and import result as asset.
+        </span>
+      </li>
+
+      <li>
+        <span class="phase-num">Phase 10</span>
+        <span class="phase-title">🧩 LoRA adapter UI + stacking</span>
+        <span class="phase-desc">
+          LoRA browser panel: scan <code>~/.rook/lora/</code>, display adapters with
+          preview thumbnails. Drag adapters onto generation config. Stack multiple
+          adapters with per-adapter weight sliders. Wire <code>LoRAStack</code>
+          apply/remove to DiT model during generation.
+        </span>
+      </li>
+
+      <li>
+        <span class="phase-num">Phase 11</span>
+        <span class="phase-title">🕹️ Timeline pinch-to-zoom fix</span>
+        <span class="phase-desc">
+          Linux pinch-to-zoom on touchpad still broken — needs winit-level fix.
+          Investigate <code>winit::event::TouchpadMagnify</code> event handling
+          in egui_winit integration. Verify on both X11 and Wayland.
+        </span>
+      </li>
+
+      <li>
+        <span class="phase-num">Phase 12</span>
+        <span class="phase-title">🔊 Mosslanding TTS — Rust bridge</span>
+        <span class="phase-desc">
+          Currently spawns Python subprocess for TTS. Explore: ONNX export of
+          Mosslanding model → <code>ort</code> inference in Rust. Or implement
+          a lightweight mel-spectrogram → WaveNet-style decoder in candle.
+          Keep Python fallback for now.
+        </span>
+      </li>
+
+      <li>
+        <span class="phase-num">Phase 13</span>
+        <span class="phase-title">🧪 End-to-end regression test suite</span>
+        <span class="phase-desc">
+          Headless test harness: create project → import media → build timeline →
+          add effects → generate AI music/video → export → verify outputs.
+          CI-ready with reference checksums for deterministic procedural generation.
+        </span>
+      </li>
+
+      <li>
+        <span class="phase-num">Phase 14</span>
+        <span class="phase-title">🚀 Release engineering — v0.1.0</span>
+        <span class="phase-desc">
+          Linux AppImage build, macOS signed .app bundle, Windows MSIX package.
+          Auto-updater infrastructure. Crash reporter (Sentry or custom).
+          Versioned .rook project format. Changelog, docs site, download page.
+        </span>
+      </li>
+    </ol>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- TOMORROW MORNING — TOP 3                             -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <section>
+    <div class="section-header">
+      <span class="section-header__icon">🎯</span>
+      <h2>Tomorrow Morning — Top 3 Priorities</h2>
+      <span class="section-header__badge">Critical</span>
+    </div>
+    <p class="section-note">
+      The three things to tackle first. #1 is quick, #2 and #3 are the real blockers for
+      end-to-end usability (can't export, can't type to the agent).
+    </p>
+    <div class="priority-grid">
+      <div class="priority-card red-border">
+        <span class="priority-num">#1 — Quick win</span>
+        <p class="priority-title">🔤 Switch UI fonts to Geist + Geist Mono</p>
+        <p class="priority-desc">
+          Google Fonts import already in HTML. Wire egui <code>FontDefinitions</code>
+          in <code>app.rs</code> to use Geist (proportional) and Geist Mono (monospace).
+          Set as default at egui context creation.
+        </p>
+      </div>
+      <div class="priority-card red-border" style="border-color:var(--red); box-shadow: 0 0 20px rgba(243,139,168,0.15);">
+        <span class="priority-num">#2 — 🔴 CRITICAL BLOCKER</span>
+        <p class="priority-title">📤 Fix Export — Both Methods Failed</p>
+        <p class="priority-desc">
+          <strong>Attempt 1:</strong> Built-in export → no output file.<br>
+          <strong>Attempt 2:</strong> Agent asked to export → replied it has no export tool.<br>
+          <strong>Fix:</strong> Debug MLT consumer chain <strong>+ add <code>project.export</code> to agent's METHOD_REGISTRY</strong>
+          so the agent can trigger export directly.
+        </p>
+      </div>
+      <div class="priority-card red-border">
+        <span class="priority-num">#3 — UX Blocker</span>
+        <p class="priority-title">⌨️ Fix Agent Text Input Isolation</p>
+        <p class="priority-desc">
+          Typing in AI agent panel leaks keyboard events: spacebar starts video,
+          enter triggers timeline actions. Add <code>want_keyboard_input()</code>
+          guards to <code>ai_agent.rs</code>. TextEdit must consume all keys when focused.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- EXPORT FAILURE REPORT                                -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <section>
+    <div class="section-header">
+      <span class="section-header__icon">📤</span>
+      <h2>Export — Double Failure Report</h2>
+      <span class="section-header__badge">Incident</span>
+    </div>
+    <p class="section-note">
+      User attempted to export the timeline twice. Both paths failed. The agent correctly
+      identified it had no export tool but couldn't bridge the gap.
+    </p>
+
+    <div class="card-grid">
+      <div class="card" style="border-left:3px solid var(--red);">
+        <h4>🔴 Attempt 1 — Built-in Export</h4>
+        <p>User clicked the export button in the UI. The <code>project.export</code>
+        IPC method was invoked. MLT consumer pipeline ran but produced no output file
+        at the target path. No visible error was shown to the user.</p>
+      </div>
+      <div class="card" style="border-left:3px solid var(--red);">
+        <h4>🔴 Attempt 2 — AI Agent Fallback</h4>
+        <p>User asked the AI agent to export as an alternative method. The agent
+        inspected its available toolset and found no export command. It asked the
+        user to use the built-in export function — which was the path that had
+        just failed.</p>
+      </div>
+    </div>
+
+    <div class="agent-transcript">
+      <div class="agent-transcript__label">Agent Transcript — June 13, 2026</div>
+      <div class="agent-transcript__msg agent-transcript__msg--user">
+        <strong>[User]</strong> export the video to /Videos/
+      </div>
+      <div class="agent-transcript__msg agent-transcript__msg--agent">
+        <strong>[Agent]</strong>
+        I'll export the video for you. However, as an AI editor agent, I can only
+        control the timeline editing commands — I don't have a direct "export"
+        command available in my toolset.
+      </div>
+      <div class="agent-transcript__msg agent-transcript__msg--agent">
+        <strong>[Agent continues]</strong>
+        Let me check what I can do: I can arrange clips, trim, split, add tracks,
+        etc., but exporting to a file path is a function of the video editor
+        application itself, not something I can trigger via these timeline commands.
+      </div>
+      <div class="agent-transcript__msg agent-transcript__msg--agent">
+        <strong>[Agent concludes]</strong>
+        <strong>Could you please use the editor's built-in export/render function
+        to export to <code>/Videos/</code>?</strong>
+        If you need me to first prepare the timeline (e.g., trim the end, arrange
+        clips, or set the project duration), let me know and I'll make those
+        edits before you export.
+      </div>
+    </div>
+
+    <div class="card-grid" style="margin-top:14px;">
+      <div class="card" style="border-left:3px solid var(--amber);">
+        <h4>🔧 Root Cause Analysis</h4>
+        <p><strong>Built-in path:</strong> MLT consumer likely fails silently — XML
+        is generated but ffmpeg consumer either doesn't start or writes to wrong path.
+        Need to check <code>engine.export()</code> → <code>MLT Consumer</code> →
+        <code>ffmpeg subprocess</code> chain with proper error propagation.</p>
+      </div>
+      <div class="card" style="border-left:3px solid var(--amber);">
+        <h4>🔧 Agent Toolset Gap</h4>
+        <p>The agent's <code>METHOD_REGISTRY</code> has no <code>project.export</code>
+        in its tool list. Adding export to the agent's available commands would
+        give it a viable fallback path. The agent correctly identified the gap
+        but couldn't bridge it. <strong>Action: add <code>project.export</code> to agent toolset.</strong></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- CURRENT STATE OVERVIEW — WHAT'S WORKING              -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <section>
+    <div class="section-header">
+      <span class="section-header__icon">✅</span>
+      <h2>What's Currently Working</h2>
+      <span class="section-header__badge">Health Check</span>
+    </div>
+    <p class="section-note">
+      As of 2026‑06‑13, Rook has crossed the pre-alpha threshold with working A/V playback, GPU
+      compositing, clip editing, 20/30 effects, and <strong>16 Rust AI inference modules</strong>
+      (all formerly Python). The <strong>AI semantic foundation</strong> (proxy → sidecar → event graph → ranking → edit plan → timeline injection) is fully implemented.
+    </p>
+
+    <div class="triage-grid">
+      <a href="pages/s18-linux-video.html" class="triage-card triage-card--link" style="text-decoration:none">
+        <div class="count" style="color:var(--green)">✅</div>
+        <div class="label">Video Playback</div>
+        <div class="items">GStreamer + VideoToolbox decode, GPU composite 3–8 ms</div>
+      </a>
+      <a href="pages/s12-audio-waveform.html" class="triage-card triage-card--link" style="text-decoration:none">
+        <div class="count" style="color:var(--green)">✅</div>
+        <div class="label">Audio Playback</div>
+        <div class="items">FFmpeg PCM → cpal/ALSA output, ring buffer, A/V sync</div>
+      </a>
+      <a href="pages/s20-drag-fix.html" class="triage-card triage-card--link" style="text-decoration:none">
+        <div class="count" style="color:var(--green)">✅</div>
+        <div class="label">Clip Editing</div>
+        <div class="items">Drag, snap, blade, multi-select, lasso, cross-track reparent</div>
+      </a>
+      <a href="pages/s23-gpu.html" class="triage-card triage-card--link" style="text-decoration:none">
+        <div class="count" style="color:var(--green)">✅</div>
+        <div class="label">GPU Compositor</div>
+        <div class="items">wgpu backend, render-target pool, CPU fallback</div>
+      </a>
+      <a href="pages/ai-roadmap.html" class="triage-card triage-card--link" style="text-decoration:none">
+        <div class="count" style="color:var(--green)">🤖</div>
+        <div class="label">AI Inference</div>
+        <div class="items">16 Rust modules, 42 tests, procedural fallbacks</div>
+      </a>
+      <a href="pages/s22-av-effects.html" class="triage-card triage-card--link" style="text-decoration:none">
+        <div class="count" style="color:var(--amber)">🟡</div>
+        <div class="label">Effects</div>
+        <div class="items">20/30 live — 7 audio DSP + Transform remain</div>
+      </a>
+      <a href="#bugs" class="triage-card triage-card--link" style="text-decoration:none">
+        <div class="count" style="color:var(--red)">🔴</div>
+        <div class="label">Export</div>
+        <div class="items">Both methods failed. Built-in + Agent. See incident report above.</div>
+      </a>
+      <a href="#roadmap" class="triage-card triage-card--link" style="text-decoration:none">
+        <div class="count" style="color:var(--blue)">🏃</div>
+        <div class="label">Next: 14 Phases</div>
+        <div class="items">Fonts → Export → Agent keyboard → Audio DSP → Scopes → WGSL → ONNX → …</div>
+      </a>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- ACTIVE BUGS & PAPERCUTS                              -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <section id="bugs">
+    <div class="section-header">
+      <span class="section-header__icon">🐛</span>
+      <h2>Active Bugs &amp; Papercuts</h2>
+      <span class="section-header__badge">Known Issues</span>
+    </div>
+    <div class="table-wrap">
+    <table>
+      <thead><tr><th>Severity</th><th>Issue</th><th>Location</th><th>Notes / Fix</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><span class="todo-badge">🔴 Broken</span></td>
+          <td><strong>Export not producing output — BOTH methods failed</strong></td>
+          <td><code>engine.rs</code>, MLT consumer, agent toolset</td>
+          <td>1) Built-in export: no output file. 2) Agent fallback: agent replied it has no export tool. <strong>Fix both paths. Add <code>project.export</code> to agent METHOD_REGISTRY.</strong></td>
+        </tr>
+        <tr>
+          <td><span class="todo-badge">🔴 Broken</span></td>
+          <td><strong>Agent text input leaks keyboard events</strong></td>
+          <td><code>ai_agent.rs</code></td>
+          <td>Space/Enter in agent panel trigger timeline actions. Add <code>want_keyboard_input()</code> guards.</td>
+        </tr>
+        <tr>
+          <td><span class="todo-badge">🔴 Broken</span></td>
+          <td><strong>Pinch-to-zoom on Linux touchpad</strong></td>
+          <td><code>pinch_input.rs</code>, winit layer</td>
+          <td>TouchpadMagnify events not reaching egui. Phase 11.</td>
+        </tr>
+        <tr>
+          <td><span class="partial-badge">🟡 Partial</span></td>
+          <td><strong>macOS audio regression</strong></td>
+          <td><code>audio/output.rs</code></td>
+          <td>Since S12-13 rework; Linux audio works</td>
+        </tr>
+        <tr>
+          <td><span class="partial-badge">🟡 Partial</span></td>
+          <td><strong>Timeline horizontal scrolling</strong></td>
+          <td><code>timeline.rs</code></td>
+          <td>Works but needs polish for long timelines</td>
+        </tr>
+        <tr>
+          <td><span class="partial-badge">🟡 Partial</span></td>
+          <td><strong>Click-freeze confirmation</strong></td>
+          <td><code>app.rs</code></td>
+          <td>Fix applied, needs macOS user test</td>
+        </tr>
+      </tbody>
+    </table>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- QUICK NAVIGATION                                    -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <section>
+    <p class="section-label">Navigate</p>
+    <h2>Documentation Pages</h2>
+    <div class="link-grid">
+      <a href="pages/ai-roadmap.html" class="link-card">
+        <div class="link-card__title">🤖 AI Semantic Workflow Roadmap</div>
+        <div class="link-card__desc">Foundation complete (16 modules, 42 tests). Phase 2 sprint: 8 model adapters (scene detection, STT, object detection, face clustering, action, emotion, audio events, embeddings) + control loop + egui plan panel</div>
+      </a>
+      <a href="pages/current-state.html" class="link-card">
+        <div class="link-card__title">📊 Current State — Honest Assessment</div>
+        <div class="link-card__desc">What works end-to-end, what's critically broken, quality gaps, and priority roadmap to real parity</div>
+      </a>
+      <a href="pages/features.html" class="link-card">
+        <div class="link-card__title">✅ Complete Feature List</div>
+        <div class="link-card__desc">All 280 checklist items across 21 categories + triage summary + what remains</div>
+      </a>
+      <a href="pages/architecture.html" class="link-card">
+        <div class="link-card__title">🏗️ Architecture &amp; Performance</div>
+        <div class="link-card__desc">WASM/OFX plugin host, O(1) lookups, benchmark suite, GPU compositor pipeline, crate structure</div>
+      </a>
+      <a href="pages/sessions.html" class="link-card">
+        <div class="link-card__title">📋 Development Sessions</div>
+        <div class="link-card__desc">23 sessions — from basic functionality to GPU compositing. Chronological log with links to detailed writeups</div>
+      </a>
+      <a href="pages/agent-parity.html" class="link-card" style="border-color:color-mix(in srgb,var(--accent) 40%,var(--rule) 60%)">
+        <div class="link-card__title">🤖 AI Agent — Human Editor Parity</div>
+        <div class="link-card__desc">16 phases · 180+ capabilities · Full roadmap from basic timeline ops to autonomous creative direction. Includes agent project template (AGENT.md) with tools reference, formulas, and best practices.</div>
+      </a>
+      <a href="pages/s23-gpu.html" class="link-card">
+        <div class="link-card__title">⚡ Session 23 — GPU Compositor</div>
+        <div class="link-card__desc">Latest: wgpu pipeline wired into preview, render-target pool, eframe→wgpu backend, CPU fallback</div>
+      </a>
+      <a href="pages/mlt-preview.html" class="link-card" style="border-color:color-mix(in srgb,var(--red) 40%,var(--rule) 60%)">
+        <div class="link-card__title">🎬 MLT Preview Integration</div>
+        <div class="link-card__desc">Priority 1 · ~2 Weeks. Wire MLT's 200+ filters into the real-time preview pipeline. Architecture, implementation plan, risks, and approach options for the single largest remaining feature gap.</div>
+      </a>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- RECENT SESSIONS                                     -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <section>
+    <p class="section-label">Recent Activity</p>
+    <h2>Latest Development Sessions</h2>
+    <div class="timeline">
+      <div class="tl-entry">
+        <h4><a href="pages/s23-gpu.html" style="color:var(--ink);text-decoration:none">Session 23 — GPU Compositor Hooked Into Preview</a></h4>
+        <div class="tl-meta">2026‑06‑11 · ⚡ GPU composite 3–8 ms · wgpu backend</div>
+        <p>eframe → wgpu backend wired. Preview frames composited on GPU (quad transform + 17 blend modes + masks via WGSL). Render-target pool eliminates per-frame allocations. CPU path kept as automatic fallback. Also verified thumbnails and waveforms were already working.</p>
+      </div>
+      <div class="tl-entry">
+        <h4><a href="pages/s22-av-effects.html" style="color:var(--ink);text-decoration:none">Session 22 — A/V Playback Fixed + Effects + Editing UX</a></h4>
+        <div class="tl-meta">2026‑06‑11 · 20/30 effects · Magnetic snap · Multi-select</div>
+        <p>Video seek-thrash and audio ring-buffer churn both root-caused and fixed. 9 more effects wired (Glow, Luma Key, Distort, Noise, Color Curves/Wheels, Text Overlay, Timecode, LUT). Title text renders real font via ab_glyph. Magnetic snapping rewritten in frame space. Clip drag got midpoint reorder, cross-track fix, and clip-loss prevention.</p>
+      </div>
+      <div class="tl-entry">
+        <h4><a href="pages/s21-audio-zoom.html" style="color:var(--ink);text-decoration:none">Session 21 — Audio Fixed · Pinch-Zoom Diagnosed · Zoom Limit</a></h4>
+        <div class="tl-meta">2026‑06‑11 · Audio backward-seek fix · Zoom 0.250→0.001</div>
+        <p>Audio regression from S20 fixed: backward-jump detection clears ring buffer. Pinch-to-zoom exhaustively investigated — 3 approaches failed; root cause is libinput not forwarding pinch events to winit on Linux. Zoom minimum expanded 250× (0.250→0.001 px/frame).</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- KEY METRICS — CHARTS                                 -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <section>
+    <div class="section-header">
+      <span class="section-header__icon">📊</span>
+      <h2>Development Metrics</h2>
+      <span class="section-header__badge">Charts</span>
+    </div>
+
+    <div class="chart-grid">
+      <!-- Effects Donut -->
+      <div class="chart-card">
+        <div class="chart-card__title">Effects Pipeline</div>
+        <div class="chart-card__desc">30 effects — visual (complete) vs audio DSP (remaining)</div>
+        <div class="chart-card__body">
+          <div class="legend-inline">
+            <span class="legend-item"><span class="legend-swatch" style="background:var(--green)"></span> Visual (20 done)</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:var(--amber)"></span> Audio DSP (0 of 7)</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:var(--red)"></span> Transform (0 of 1)</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:var(--rule)"></span> Not applicable (2)</span>
+          </div>
+          <table class="charts-css pie show-labels">
+            <caption>Effects Implementation Status</caption>
+            <thead><tr><th scope="col">Status</th><th scope="col">Count</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Visual Done</th><td style="--start:0.00;--end:0.667;--color:var(--green)"><span class="data">20</span></td></tr>
+              <tr><th scope="row">Audio DSP</th><td style="--start:0.667;--end:0.900;--color:var(--amber)"><span class="data">7</span></td></tr>
+              <tr><th scope="row">Transform</th><td style="--start:0.900;--end:0.933;--color:var(--red)"><span class="data">1</span></td></tr>
+              <tr><th scope="row">N/A</th><td style="--start:0.933;--end:1.000;--color:var(--rule)"><span class="data">2</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- AI Lanes Bar Chart -->
+      <div class="chart-card">
+        <div class="chart-card__title">AI Semantic Lanes</div>
+        <div class="chart-card__desc">6 implementation lanes — readiness percentage</div>
+        <div class="chart-card__body">
+          <table class="charts-css bar show-labels show-primary-axis show-data-axes show-4-secondary-axes">
+            <caption>AI Lane Implementation Progress</caption>
+            <thead><tr><th scope="col">Lane</th><th scope="col">% Ready</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Schema + proxy</th><td style="--size:1.00"><span class="data">100%</span></td></tr>
+              <tr><th scope="row">Event graph</th><td style="--size:1.00"><span class="data">100%</span></td></tr>
+              <tr><th scope="row">Agent plan</th><td style="--size:1.00"><span class="data">100%</span></td></tr>
+              <tr><th scope="row">Timeline sync</th><td style="--size:1.00"><span class="data">100%</span></td></tr>
+              <tr><th scope="row">Analysis queue</th><td style="--size:0.95"><span class="data">95%</span></td></tr>
+              <tr><th scope="row">Feedback + undo</th><td style="--size:0.95"><span class="data">95%</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="chart-grid">
+      <!-- Tests per crate column chart -->
+      <div class="chart-card">
+        <div class="chart-card__title">Tests by Crate</div>
+        <div class="chart-card__desc">Green unit tests across the semantic stack</div>
+        <div class="chart-card__body">
+          <table class="charts-css column show-labels show-primary-axis show-data-axes show-3-secondary-axes">
+            <caption>Test Distribution Across Crates</caption>
+            <thead><tr><th scope="col">Crate</th><th scope="col">Tests</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">rook-semantic</th><td style="--size:0.42"><span class="data">10</span></td></tr>
+              <tr><th scope="row">rook-jobs</th><td style="--size:0.38"><span class="data">9</span></td></tr>
+              <tr><th scope="row">rook-engine</th><td style="--size:0.13"><span class="data">3</span></td></tr>
+              <tr><th scope="row">rook-ipc</th><td style="--size:0.08"><span class="data">2</span></td></tr>
+              <tr><th scope="row">rook-project-db</th><td style="--size:0.04"><span class="data">1</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 24-step plan progress donut -->
+      <div class="chart-card">
+        <div class="chart-card__title">24-Step Plan Progress</div>
+        <div class="chart-card__desc">Foundation → Reasoning → Execution → Control phases</div>
+        <div class="chart-card__body">
+          <div class="legend-inline">
+            <span class="legend-item"><span class="legend-swatch" style="background:var(--green)"></span> Done (22)</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:var(--amber)"></span> Pending (2)</span>
+          </div>
+          <table class="charts-css pie show-labels">
+            <caption>24-Step Plan Completion</caption>
+            <thead><tr><th scope="col">Status</th><th scope="col">Steps</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Completed</th><td style="--start:0.000;--end:0.917;--color:var(--green)"><span class="data">22</span></td></tr>
+              <tr><th scope="row">Pending</th><td style="--start:0.917;--end:1.000;--color:var(--amber)"><span class="data">2</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- CRATE SHOWCASE                                       -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <section>
+    <div class="section-header">
+      <span class="section-header__icon">📦</span>
+      <h2>Rust Crate Ecosystem</h2>
+      <span class="section-header__badge">Workspace</span>
+    </div>
+
+    <div class="crate-showcase">
+      <div class="crate-card">
+        <span class="crate-card__icon">🧠</span>
+        <div class="crate-card__name">rook-semantic</div>
+        <div class="crate-card__desc">Semantic event graph, interest ranking, scene analysis engine</div>
+        <span class="crate-card__tests">10 tests ✓</span>
+      </div>
+      <div class="crate-card">
+        <span class="crate-card__icon">📦</span>
+        <div class="crate-card__name">rook-jobs</div>
+        <div class="crate-card__desc">Analysis job queue, sidecar orchestration, priority scheduler</div>
+        <span class="crate-card__tests">9 tests ✓</span>
+      </div>
+      <div class="crate-card">
+        <span class="crate-card__icon">🔧</span>
+        <div class="crate-card__name">rook-engine</div>
+        <div class="crate-card__desc">GPU compositor, 30 effects, wgpu pipeline, CPU fallback</div>
+        <span class="crate-card__tests">3 tests ✓</span>
+      </div>
+      <div class="crate-card">
+        <span class="crate-card__icon">📡</span>
+        <div class="crate-card__name">rook-ipc</div>
+        <div class="crate-card__desc">Inter-process channel, sidecar ↔ host communication</div>
+        <span class="crate-card__tests">2 tests ✓</span>
+      </div>
+      <div class="crate-card">
+        <span class="crate-card__icon">🗄️</span>
+        <div class="crate-card__name">rook-project-db</div>
+        <div class="crate-card__desc">SQLite project storage, schema migration, asset registry</div>
+        <span class="crate-card__tests">1 test ✓</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- COUNTER STRIP                                        -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <div class="glow-separator">
+    <div class="glow-separator__dot"></div>
+  </div>
+
+  <div class="counter-strip">
+    <div class="counter-item">
+      <div class="counter-item__value">280</div>
+      <div class="counter-item__label">Checklist Items</div>
+    </div>
+    <div class="counter-item">
+      <div class="counter-item__value">14</div>
+      <div class="counter-item__label">Phases Remaining</div>
+    </div>
+    <div class="counter-item">
+      <div class="counter-item__value">16</div>
+      <div class="counter-item__label">AI Rust Modules</div>
+    </div>
+    <div class="counter-item">
+      <div class="counter-item__value">42</div>
+      <div class="counter-item__label">Tests Passing</div>
+    </div>
+    <div class="counter-item">
+      <div class="counter-item__value">5</div>
+      <div class="counter-item__label">Rust Crates</div>
+    </div>
+    <div class="counter-item">
+      <div class="counter-item__value">3</div>
+      <div class="counter-item__label">Critical Bugs</div>
+    </div>
+  </div>
+
+  <div class="glow-separator">
+    <div class="glow-separator__dot"></div>
+  </div>
+
+  <footer class="site-footer">
+    <p>🎬 Rook · Video Editor · Development Dashboard · 2026.06.13</p>
+    <p>
+      <strong>🐧 Linux: audio ✅ + video ✅ + GPU compositor ✅</strong> &ensp;·&ensp;
+      <strong>🧠 AI: 16 Rust inference modules, 42 tests green</strong> &ensp;·&ensp;
+      <strong>📤 Export: BROKEN 🔧</strong> &ensp;·&ensp;
+      Next: Geist fonts → fix export → fix agent keyboard → Audio DSP → Scopes → WGSL → ONNX → Semantic UI → I2V → LoRA → Pinch zoom → TTS → E2E tests → v0.1.0
+    </p>
+    <p style="margin-top:8px;">Built with Catppuccin Mocha · Geist typeface · Rust + egui + wgpu</p>
+  </footer>
+
+</main>
+</body>
+</html>

@@ -1,0 +1,2937 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rook · Media Suite Integration Plan</title>
+<link rel="stylesheet" href="../css/rook.css">
+<style>
+  .gen-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; margin: 20px 0; }
+  .gen-card { background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 20px; transition: border-color .2s, transform .3s var(--ease-out-expo), box-shadow .3s var(--ease-out-expo); }
+  .gen-card:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 12px 28px rgba(203,166,247,0.08); }
+  .gen-card__header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .gen-card__icon { font-size: 28px; transition: transform .3s var(--ease-out-back); }
+  .gen-card:hover .gen-card__icon { transform: scale(1.15) rotate(-5deg); }
+  .gen-card__title { font-weight: 700; font-size: 15px; color: var(--ink); }
+  .gen-card__badge { font-size: 11px; padding: 2px 9px; border-radius: 10px; font-weight: 600; flex-shrink: 0; }
+  .gen-card__desc { color: var(--muted); font-size: 13px; line-height: 1.5; margin-bottom: 10px; }
+  .gen-card__specs { font-size: 11px; color: var(--faint); display: flex; flex-wrap: wrap; gap: 6px; }
+  .gen-card__specs span { background: var(--page); padding: 2px 8px; border-radius: 6px; border: 1px solid var(--rule); }
+  .gen-card__method { font-family: var(--font-mono); font-size: 12px; background: #0d0d15; padding: 4px 10px; border-radius: 6px; color: var(--accent); margin-top: 10px; display: inline-block; }
+
+  .status-done { background: var(--green-bg); color: var(--green); }
+  .status-wip { background: var(--amber-bg); color: var(--amber); }
+  .status-soon { background: var(--blue-bg); color: var(--blue); }
+  .status-todo { background: var(--rule); color: var(--faint); }
+
+  .badge-done { background: var(--green-bg); color: var(--green); border: 1px solid color-mix(in srgb,var(--green) 20%,transparent); }
+  .badge-wip { background: var(--amber-bg); color: var(--amber); border: 1px solid color-mix(in srgb,var(--amber) 20%,transparent); }
+  .badge-soon { background: var(--blue-bg); color: var(--blue); border: 1px solid color-mix(in srgb,var(--blue) 20%,transparent); }
+  .badge-todo { background: var(--rule); color: var(--faint); border: 1px solid var(--rule); }
+
+  .code-block { background: #0d0d15; border: 1px solid var(--rule); border-radius: 8px; padding: 16px 20px; margin: 16px 0; overflow-x: auto; position: relative; }
+  .code-block pre { font-family: var(--font-mono); font-size: 12px; line-height: 1.6; color: var(--ink); white-space: pre-wrap; }
+  .code-block::before {
+    content: "jsonrpc";
+    position: absolute; top: 8px; right: 14px;
+    font: 9px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--faint); background: var(--page); padding: 3px 8px; border-radius: 4px; border: 1px solid var(--rule);
+  }
+
+  .arch-map--media { padding: 32px 24px 24px; }
+
+  .media-flow-row { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 28px; position: relative; z-index: 1; }
+
+  .agent-pipeline { display: flex; align-items: stretch; gap: 0; margin: 24px 0; overflow-x: auto; padding: 12px 0; position: relative; }
+  .agent-step {
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+    flex-shrink: 0; width: 150px; padding: 0 4px;
+    animation: step-fade-in 0.5s var(--ease-out-back) both;
+    position: relative; cursor: default;
+  }
+  .agent-step:nth-child(1) { animation-delay: 0.05s; }
+  .agent-step:nth-child(2) { animation-delay: 0.2s; }
+  .agent-step:nth-child(3) { animation-delay: 0.35s; }
+  .agent-step:nth-child(4) { animation-delay: 0.5s; }
+  .agent-step:nth-child(5) { animation-delay: 0.65s; }
+  .agent-step:nth-child(6) { animation-delay: 0.8s; }
+  .agent-step__circle {
+    width: 52px; height: 52px; border-radius: 50%;
+    background: rgba(24,24,37,0.8); border: 2px solid rgba(49,50,68,0.6);
+    display: flex; align-items: center; justify-content: center;
+    font: 700 1.1rem var(--font-serif); color: var(--accent);
+    margin-bottom: 10px; transition: all 0.4s var(--ease-out-expo);
+    position: relative; cursor: pointer;
+  }
+  .agent-step__circle::after {
+    content: ""; position: absolute; inset: -4px; border-radius: 50%;
+    border: 1px solid transparent; transition: border-color 0.4s;
+  }
+  .agent-step:hover .agent-step__circle {
+    border-color: var(--accent); box-shadow: 0 0 20px rgba(203,166,247,0.2);
+    transform: scale(1.08);
+  }
+  .agent-step:hover .agent-step__circle::after {
+    border-color: rgba(203,166,247,0.25);
+    animation: icon-ring-pulse 1.5s ease-out infinite;
+  }
+  .agent-step__label { font: 600 0.7rem var(--font-sans); color: var(--muted); margin-bottom: 2px; }
+  .agent-step__sublabel { font: 0.52rem var(--font-mono); color: var(--faint); letter-spacing: 0.03em; }
+  .agent-arrow {
+    flex-shrink: 0; width: 40px; display: flex; align-items: center; justify-content: center;
+    color: rgba(203,166,247,0.3); font-size: 1.1rem;
+    position: relative; align-self: center; margin-bottom: 30px;
+  }
+  .agent-arrow::after {
+    content: ""; position: absolute; left: 8px; right: 8px; top: 50%;
+    height: 1px; background: linear-gradient(90deg, rgba(203,166,247,0.25), rgba(137,180,250,0.25));
+    animation: arrow-pulse 2s ease-in-out infinite;
+  }
+
+  .agent-step__tooltip {
+    position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%);
+    background: rgba(17,17,27,0.95); border: 1px solid var(--accent); border-radius: 8px;
+    padding: 8px 12px; font: 0.6rem var(--font-mono); color: var(--muted); white-space: nowrap;
+    pointer-events: none; opacity: 0; transition: opacity 0.3s; z-index: 10;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+  }
+  .agent-step:hover .agent-step__tooltip { opacity: 1; }
+
+  .chart-card--media { background: rgba(24,24,37,0.6); }
+
+  .priority-timeline { position: relative; padding-left: 28px; margin-top: 16px; }
+  .priority-timeline::before {
+    content: ""; position: absolute; left: 10px; top: 4px; bottom: 4px;
+    width: 2px; background: linear-gradient(180deg, var(--green), var(--amber), var(--blue), var(--rule));
+    border-radius: 1px;
+  }
+  .pt-entry {
+    position: relative; margin-bottom: 18px; padding: 14px 16px;
+    background: rgba(24,24,37,0.5); border: 1px solid rgba(49,50,68,0.35);
+    border-radius: 12px; transition: all 0.35s var(--ease-out-expo);
+  }
+  .pt-entry:hover { border-color: var(--accent); box-shadow: 0 8px 24px rgba(203,166,247,0.06); transform: translateX(4px); }
+  .pt-entry::before {
+    content: ""; position: absolute; left: -24px; top: 18px;
+    width: 10px; height: 10px; border-radius: 50%;
+    box-shadow: 0 0 10px rgba(203,166,247,0.4); z-index: 1;
+  }
+  .pt-entry--now::before { background: var(--green); box-shadow: 0 0 14px rgba(166,227,161,0.5); animation: dot-pulse 2s ease-in-out infinite; }
+  .pt-entry--sprint::before { background: var(--amber); box-shadow: 0 0 10px rgba(249,226,175,0.4); }
+  .pt-entry--next::before { background: var(--blue); box-shadow: 0 0 10px rgba(137,180,250,0.3); }
+  .pt-entry--later::before { background: var(--faint); }
+  .pt-entry__header { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; flex-wrap: wrap; }
+  .pt-entry__phase { font: 0.55rem var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; padding: 2px 8px; border-radius: 4px; }
+  .pt-entry__phase--now { background: var(--green-bg); color: var(--green); }
+  .pt-entry__phase--sprint { background: var(--amber-bg); color: var(--amber); }
+  .pt-entry__phase--next { background: var(--blue-bg); color: var(--blue); }
+  .pt-entry__phase--later { background: var(--rule); color: var(--faint); }
+  .pt-entry__title { font: 600 0.8rem var(--font-sans); color: var(--ink); flex: 1; }
+  .pt-entry__effort { font: 0.55rem var(--font-mono); color: var(--faint); }
+  .pt-entry__desc { font: 0.65rem var(--font-mono); color: var(--muted); line-height: 1.5; }
+
+  .media-counters { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; margin: 24px 0; }
+  .media-counter {
+    background: rgba(24,24,37,0.6); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(49,50,68,0.5); border-radius: 16px; padding: 22px 14px; text-align: center;
+    transition: all 0.4s var(--ease-out-expo); position: relative; overflow: hidden;
+    animation: stat-enter 0.6s var(--ease-out-back) both;
+  }
+  .media-counter:nth-child(1) { animation-delay: 0.1s; }
+  .media-counter:nth-child(2) { animation-delay: 0.2s; }
+  .media-counter:nth-child(3) { animation-delay: 0.3s; }
+  .media-counter:nth-child(4) { animation-delay: 0.4s; }
+  .media-counter:hover { transform: translateY(-3px); border-color: var(--accent); box-shadow: 0 16px 36px rgba(203,166,247,0.1); }
+  .media-counter__value { font: 700 2.6rem/1 var(--font-serif); background: linear-gradient(135deg, var(--accent), var(--blue)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; color: transparent; }
+  .media-counter__label { font: 0.62rem var(--font-mono); color: var(--faint); margin-top: 6px; letter-spacing: 0.04em; }
+
+  .pulse-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; animation: dot-pulse 2s ease-in-out infinite; }
+  .pulse-dot--green { background: var(--green); box-shadow: 0 0 8px var(--green); }
+  .pulse-dot--amber { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+  .pulse-dot--blue { background: var(--blue); box-shadow: 0 0 8px var(--blue); }
+
+  /* ── Wan 2.2 Deep Dive styles ────────────────── */
+  .wan-hero-stat { display: flex; align-items: center; gap: 16px; padding: 24px; background: rgba(24,24,37,0.5); border: 1px solid rgba(49,50,68,0.4); border-radius: 16px; margin-bottom: 20px; }
+  .wan-hero-stat__icon { font-size: 3rem; transition: transform .3s var(--ease-out-back); }
+  .wan-hero-stat:hover .wan-hero-stat__icon { transform: scale(1.1) rotate(-3deg); }
+  .wan-hero-stat__content h3 { margin: 0 0 4px; font-size: 1.1rem; }
+  .wan-hero-stat__content p { color: var(--muted); font-size: 0.8rem; line-height: 1.5; margin: 0; }
+
+  .wan-cap-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin: 16px 0; }
+  .wan-cap-card {
+    background: rgba(24,24,37,0.6); border: 1px solid rgba(49,50,68,0.5); border-radius: 14px; padding: 18px;
+    transition: all 0.35s var(--ease-out-expo); position: relative; overflow: hidden;
+    animation: card-rise 0.5s var(--ease-out-back) both;
+  }
+  .wan-cap-card:nth-child(1) { animation-delay: 0.05s; }
+  .wan-cap-card:nth-child(2) { animation-delay: 0.12s; }
+  .wan-cap-card:nth-child(3) { animation-delay: 0.19s; }
+  .wan-cap-card:nth-child(4) { animation-delay: 0.26s; }
+  .wan-cap-card:nth-child(5) { animation-delay: 0.33s; }
+  .wan-cap-card:nth-child(6) { animation-delay: 0.40s; }
+  .wan-cap-card:hover { border-color: var(--accent); transform: translateY(-3px); box-shadow: 0 14px 32px rgba(203,166,247,0.08); }
+  .wan-cap-card__icon { font-size: 1.8rem; margin-bottom: 8px; display: block; }
+  .wan-cap-card__title { font: 600 0.85rem var(--font-sans); color: var(--ink); margin-bottom: 4px; }
+  .wan-cap-card__desc { font: 0.65rem/1.5 var(--font-mono); color: var(--faint); }
+  .wan-cap-card__status { display: inline-block; font: 0.5rem var(--font-mono); letter-spacing: 0.05em; padding: 2px 8px; border-radius: 4px; margin-top: 8px; }
+  .wan-cap-card__status--yes { background: var(--green-bg); color: var(--green); }
+  .wan-cap-card__status--partial { background: var(--amber-bg); color: var(--amber); }
+  .wan-cap-card__status--no { background: var(--rule); color: var(--faint); }
+
+  .wan-arch-row { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: center; margin: 20px 0; position: relative; z-index: 1; }
+  .wan-arch-block {
+    background: rgba(24,24,37,0.8); border: 1px solid rgba(49,50,68,0.5); border-radius: 14px;
+    padding: 16px 20px; text-align: center; min-width: 140px;
+    transition: all 0.4s var(--ease-out-expo);
+  }
+  .wan-arch-block:hover { border-color: var(--accent); transform: translateY(-3px); box-shadow: 0 12px 28px rgba(203,166,247,0.1); }
+  .wan-arch-block__icon { font-size: 2rem; display: block; margin-bottom: 6px; }
+  .wan-arch-block__name { font: 600 0.8rem var(--font-sans); color: var(--muted); }
+  .wan-arch-block__detail { font: 0.55rem var(--font-mono); color: var(--faint); margin-top: 3px; }
+  .wan-arch-arrow { color: rgba(203,166,247,0.3); font-size: 1.4rem; flex-shrink: 0; animation: arrow-pulse 2s ease-in-out infinite; }
+
+  .param-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; margin: 16px 0; }
+  .param-item {
+    display: flex; align-items: center; gap: 12px; padding: 12px 14px;
+    background: rgba(24,24,37,0.5); border: 1px solid rgba(49,50,68,0.35); border-radius: 10px;
+    transition: all 0.3s;
+  }
+  .param-item:hover { border-color: var(--accent); background: rgba(30,30,46,0.6); }
+  .param-item__icon { font-size: 1.3rem; flex-shrink: 0; }
+  .param-item__info { flex: 1; }
+  .param-item__name { font: 600 0.7rem var(--font-mono); color: var(--accent); }
+  .param-item__range { font: 0.55rem var(--font-mono); color: var(--faint); margin-top: 2px; }
+  .param-item__desc { font: 0.6rem var(--font-mono); color: var(--muted); margin-top: 2px; }
+
+  .benchmark-row { display: flex; align-items: center; gap: 14px; padding: 10px 0; border-bottom: 1px solid rgba(49,50,68,0.25); }
+  .benchmark-row:last-child { border-bottom: none; }
+  .benchmark-gpu { font: 600 0.75rem var(--font-mono); color: var(--ink); width: 130px; flex-shrink: 0; }
+  .benchmark-bar-wrap { flex: 1; position: relative; }
+  .benchmark-bar { height: 20px; border-radius: 6px; display: flex; align-items: center; padding: 0 10px; font: 600 0.55rem var(--font-mono); color: var(--page); transition: width 1.4s var(--ease-out-expo); }
+  .benchmark-bar--fast { background: linear-gradient(90deg, var(--green), #74c99a); }
+  .benchmark-bar--medium { background: linear-gradient(90deg, var(--amber), #f5c542); }
+  .benchmark-bar--slow { background: linear-gradient(90deg, #eb8a9e, var(--red)); }
+  .benchmark-time { font: 0.6rem var(--font-mono); color: var(--muted); width: 70px; flex-shrink: 0; text-align: right; }
+
+  .wan-res-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin: 14px 0; }
+  .wan-res-chip {
+    text-align: center; padding: 10px 8px; border-radius: 10px; font: 0.6rem var(--font-mono);
+    border: 1px solid rgba(49,50,68,0.4); transition: all 0.3s;
+  }
+  .wan-res-chip:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .wan-res-chip__res { font: 600 0.85rem/1 var(--font-mono); color: var(--ink); display: block; margin-bottom: 3px; }
+  .wan-res-chip__vram { font-size: 0.52rem; color: var(--faint); }
+  .wan-res-chip--green { border-color: rgba(166,227,161,0.25); background: rgba(166,227,161,0.05); }
+  .wan-res-chip--amber { border-color: rgba(249,226,175,0.25); background: rgba(249,226,175,0.05); }
+  .wan-res-chip--red { border-color: rgba(243,139,168,0.25); background: rgba(243,139,168,0.05); }
+
+  .prompt-card {
+    background: rgba(24,24,37,0.6); border: 1px solid rgba(49,50,68,0.4); border-radius: 12px;
+    padding: 16px; margin-bottom: 12px; transition: all 0.3s;
+  }
+  .prompt-card:hover { border-color: var(--accent); box-shadow: 0 8px 24px rgba(203,166,247,0.06); }
+  .prompt-card__label { font: 0.55rem var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
+  .prompt-card__text { font: 0.75rem/1.5 var(--font-sans); color: var(--muted); }
+  .prompt-card__negative { font: 0.6rem var(--font-mono); color: var(--faint); margin-top: 6px; }
+
+  /* ── Voice Design styles ────────────────── */
+  .voice-instruction-card {
+    background: rgba(24,24,37,0.6); border: 1px solid rgba(49,50,68,0.4); border-radius: 12px;
+    padding: 16px; margin-bottom: 12px; transition: all 0.3s;
+  }
+  .voice-instruction-card:hover { border-color: var(--accent); box-shadow: 0 8px 24px rgba(203,166,247,0.06); }
+  .voice-instruction-card__label { font: 0.55rem var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--blue); margin-bottom: 6px; }
+  .voice-instruction-card__instruction { font: 0.75rem/1.5 var(--font-sans); color: var(--muted); }
+  .voice-instruction-card__result { font: 0.6rem var(--font-mono); color: var(--accent); margin-top: 6px; }
+
+  .voice-dim-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin: 16px 0; }
+  .voice-dim-card {
+    background: rgba(24,24,37,0.5); border: 1px solid rgba(49,50,68,0.35); border-radius: 10px;
+    padding: 14px 16px; transition: all 0.35s var(--ease-out-expo);
+    animation: card-rise 0.5s var(--ease-out-back) both;
+  }
+  .voice-dim-card:nth-child(1) { animation-delay: 0.05s; }
+  .voice-dim-card:nth-child(2) { animation-delay: 0.10s; }
+  .voice-dim-card:nth-child(3) { animation-delay: 0.15s; }
+  .voice-dim-card:nth-child(4) { animation-delay: 0.20s; }
+  .voice-dim-card:nth-child(5) { animation-delay: 0.25s; }
+  .voice-dim-card:nth-child(6) { animation-delay: 0.30s; }
+  .voice-dim-card:nth-child(7) { animation-delay: 0.35s; }
+  .voice-dim-card:nth-child(8) { animation-delay: 0.40s; }
+  .voice-dim-card:hover { border-color: var(--accent); transform: translateY(-3px); box-shadow: 0 12px 28px rgba(203,166,247,0.08); }
+  .voice-dim-card__icon { font-size: 1.3rem; display: block; margin-bottom: 6px; }
+  .voice-dim-card__name { font: 600 0.7rem var(--font-mono); color: var(--accent); }
+  .voice-dim-card__range { font: 0.55rem var(--font-mono); color: var(--faint); margin-top: 3px; }
+  .voice-dim-card__desc { font: 0.58rem var(--font-mono); color: var(--muted); margin-top: 4px; line-height: 1.4; }
+
+  .clone-tier-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; margin: 16px 0; }
+  .clone-tier-card {
+    background: rgba(24,24,37,0.6); border: 1px solid rgba(49,50,68,0.4); border-radius: 12px;
+    padding: 16px; text-align: center; transition: all 0.35s var(--ease-out-expo);
+    animation: card-rise 0.5s var(--ease-out-back) both;
+  }
+  .clone-tier-card:nth-child(1) { animation-delay: 0.05s; }
+  .clone-tier-card:nth-child(2) { animation-delay: 0.12s; }
+  .clone-tier-card:nth-child(3) { animation-delay: 0.19s; }
+  .clone-tier-card:nth-child(4) { animation-delay: 0.26s; }
+  .clone-tier-card:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 10px 24px rgba(203,166,247,0.06); }
+  .clone-tier-card__tier { font: 700 1.2rem var(--font-serif); color: var(--ink); margin-bottom: 4px; }
+  .clone-tier-card__ref { font: 0.55rem var(--font-mono); color: var(--faint); }
+  .clone-tier-card__quality { font: 600 0.65rem var(--font-mono); margin-top: 8px; }
+  .clone-tier-card__quality--high { color: var(--green); }
+  .clone-tier-card__quality--med { color: var(--amber); }
+  .clone-tier-card__quality--low { color: var(--red); }
+
+  .library-arch-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: center; margin: 20px 0; position: relative; z-index: 1; }
+  .library-arch-block {
+    background: rgba(24,24,37,0.8); border: 1px solid rgba(49,50,68,0.5); border-radius: 12px;
+    padding: 14px 18px; text-align: center; min-width: 120px;
+    transition: all 0.4s var(--ease-out-expo);
+  }
+  .library-arch-block:hover { border-color: var(--accent); transform: translateY(-3px); box-shadow: 0 12px 28px rgba(203,166,247,0.1); }
+  .library-arch-block__icon { font-size: 1.5rem; display: block; margin-bottom: 5px; }
+  .library-arch-block__name { font: 600 0.7rem var(--font-sans); color: var(--muted); }
+  .library-arch-block__detail { font: 0.5rem var(--font-mono); color: var(--faint); margin-top: 2px; }
+  .library-arch-arrow { color: rgba(203,166,247,0.3); font-size: 1.2rem; flex-shrink: 0; animation: arrow-pulse 2s ease-in-out infinite; }
+
+  .health-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin: 16px 0; }
+  .health-card {
+    background: rgba(24,24,37,0.6); border: 1px solid rgba(49,50,68,0.4); border-radius: 14px;
+    padding: 18px; transition: all 0.35s var(--ease-out-expo);
+    animation: stat-enter 0.6s var(--ease-out-back) both;
+  }
+  .health-card:nth-child(1) { animation-delay: 0.05s; }
+  .health-card:nth-child(2) { animation-delay: 0.12s; }
+  .health-card:nth-child(3) { animation-delay: 0.19s; }
+  .health-card:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 10px 24px rgba(203,166,247,0.06); }
+  .health-card__method { font: 600 0.8rem var(--font-mono); color: var(--accent); margin-bottom: 6px; }
+  .health-card__desc { font: 0.65rem/1.5 var(--font-mono); color: var(--muted); margin-bottom: 8px; }
+  .health-card__returns { font: 0.55rem var(--font-mono); color: var(--faint); background: rgba(17,17,27,0.5); padding: 6px 10px; border-radius: 6px; }
+
+  /* ── Music Generation styles ────────────── */
+  .music-param-table { width: 100%; border-collapse: collapse; margin: 16px 0; }
+  .music-param-table th { text-align: left; font: 0.55rem var(--font-mono); letter-spacing: 0.05em; color: var(--faint); padding: 8px 12px; border-bottom: 1px solid rgba(49,50,68,0.3); }
+  .music-param-table td { font: 0.62rem var(--font-mono); color: var(--muted); padding: 8px 12px; border-bottom: 1px solid rgba(49,50,68,0.15); vertical-align: top; }
+  .music-param-table td:first-child { color: var(--accent); font-weight: 600; white-space: nowrap; }
+  .music-param-table tr:hover td { background: rgba(203,166,247,0.03); }
+
+  .music-genre-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; margin: 14px 0; }
+  .music-genre-chip {
+    text-align: center; padding: 12px 8px; border-radius: 10px;
+    border: 1px solid rgba(49,50,68,0.4); background: rgba(24,24,37,0.5);
+    transition: all 0.3s; cursor: default;
+  }
+  .music-genre-chip:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 8px 20px rgba(203,166,247,0.06); }
+  .music-genre-chip__icon { font-size: 1.5rem; display: block; margin-bottom: 4px; }
+  .music-genre-chip__name { font: 600 0.7rem var(--font-sans); color: var(--ink); }
+  .music-genre-chip__bpm { font: 0.52rem var(--font-mono); color: var(--faint); margin-top: 2px; }
+
+  .error-flow-row { display: flex; flex-wrap: wrap; gap: 8px 4px; align-items: center; justify-content: center; margin: 20px 0; position: relative; z-index: 1; }
+  .error-node {
+    background: rgba(24,24,37,0.8); border: 1px solid rgba(49,50,68,0.5); border-radius: 10px;
+    padding: 12px 16px; text-align: center; font: 0.6rem var(--font-mono); color: var(--muted);
+    transition: all 0.35s var(--ease-out-expo); min-width: 100px;
+  }
+  .error-node:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .error-node--fail { border-color: rgba(243,139,168,0.35); color: var(--red); }
+  .error-node--recover { border-color: rgba(249,226,175,0.35); color: var(--amber); }
+  .error-node--ok { border-color: rgba(166,227,161,0.35); color: var(--green); }
+  .error-arrow { color: rgba(203,166,247,0.25); font-size: 1rem; flex-shrink: 0; }
+  .error-arrow--fail { color: rgba(243,139,168,0.4); }
+
+  .retry-card {
+    background: rgba(24,24,37,0.5); border: 1px solid rgba(49,50,68,0.35); border-radius: 12px;
+    padding: 14px 18px; margin-bottom: 10px; transition: all 0.3s;
+  }
+  .retry-card:hover { border-color: var(--accent); box-shadow: 0 8px 20px rgba(203,166,247,0.05); }
+  .retry-card__code { font: 600 0.7rem var(--font-mono); color: var(--accent); margin-bottom: 4px; }
+  .retry-card__desc { font: 0.6rem/1.5 var(--font-mono); color: var(--muted); }
+  .retry-card__action { font: 0.55rem var(--font-mono); color: var(--amber); margin-top: 6px; display: flex; align-items: center; gap: 6px; }
+
+  @media (max-width: 768px) {
+    .agent-pipeline { flex-wrap: wrap; justify-content: center; gap: 8px; }
+    .agent-arrow { display: none; }
+    .wan-arch-row { flex-direction: column; }
+    .wan-arch-arrow { transform: rotate(90deg); }
+    .benchmark-gpu { width: 90px; font-size: 0.65rem; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+
+  <nav class="site-nav">
+    <a href="../index.html" class="site-nav__logo">🎬 Rook</a>
+    <div class="site-nav__links">
+      <a href="../index.html">Dashboard</a>
+      <a href="ai-roadmap.html">AI Roadmap</a>
+      <a href="agent-parity.html">Agent Parity</a>
+      <a href="media-suite.html" class="active">Media Suite</a>
+      <a href="two-month-roadmap.html">2-Month Plan</a>
+      <a href="current-state.html">Current State</a>
+      <a href="features.html">Features</a>
+      <a href="sessions.html">Sessions</a>
+    </div>
+  </nav>
+
+  <div class="hero">
+    <p class="eyebrow">Rook · AI Agent · Media Generation · 2026‑06‑12</p>
+    <h1>🎙️ Media Suite — AI Generation Integration</h1>
+    <p class="subtitle">
+      Plan for integrating Mosslanding (TTS/Voice), Wan 2.2 (Video), and deferred generators
+      into Rook's IPC architecture. Every generator follows the same <strong>CLI subprocess pattern</strong>
+      already proven with <code>generate.narration</code>.
+    </p>
+    <div class="badge-row">
+      <span class="badge badge-done"><span class="pulse-dot pulse-dot--green"></span>generate.narration Live</span>
+      <span class="badge badge-wip"><span class="pulse-dot pulse-dot--amber"></span>generate.voice In Progress</span>
+      <span class="badge badge-soon"><span class="pulse-dot pulse-dot--blue"></span>generate.video Next Sprint</span>
+      <span class="badge badge-todo">generate.music Deferred</span>
+    </div>
+  </div>
+
+  <!-- Animated counter strip -->
+  <div class="media-counters">
+    <div class="media-counter">
+      <div class="media-counter__value" data-count="6">0</div>
+      <div class="media-counter__label">Generators Planned</div>
+    </div>
+    <div class="media-counter">
+      <div class="media-counter__value" data-count="31">0</div>
+      <div class="media-counter__label">Languages (TTS)</div>
+    </div>
+    <div class="media-counter">
+      <div class="media-counter__value" data-count="24">0</div>
+      <div class="media-counter__label">Max VRAM (GB)</div>
+    </div>
+    <div class="media-counter">
+      <div class="media-counter__value" data-count="3">0</div>
+      <div class="media-counter__label">Live IPC Methods</div>
+    </div>
+  </div>
+
+  <!-- Architecture -->
+  <section>
+    <div class="section-header">
+      <span class="section-header__icon">🏗️</span>
+      <h2>Architecture — Unified CLI Subprocess Pattern</h2>
+    </div>
+    <p class="section-note" style="color:var(--muted);margin-bottom:16px">
+      Every media generator is a standalone Python CLI called by Rook's IPC handler as a subprocess.
+      Rook stays pure Rust — zero Python dependencies in the core. Output is imported via
+      <code>engine.import_media()</code>, returning an <code>asset_id</code> the agent can place on the timeline.
+    </p>
+
+    <!-- Architecture Map (replaces ASCII art) -->
+    <div class="arch-map arch-map--media">
+      <div class="arch-map__title">System Architecture — Media Generation Layer</div>
+      <div class="arch-map__subtitle">IPC · CLI Subprocess · Asset Import · Timeline Placement</div>
+
+      <div class="map-layer" style="margin-bottom:18px">
+        <div class="map-layer__label">Core Layer <span class="map-layer__badge">Rust / MLT</span></div>
+        <div class="map-nodes" style="justify-content:center">
+          <div class="map-node map-node--accent">
+            <span class="map-node__icon">🦀</span>
+            <span class="map-node__name">Rook Core</span>
+            <span class="map-node__detail">rook-ipc crate</span>
+          </div>
+          <div style="display:flex;align-items:center;padding:0 12px;color:rgba(203,166,247,0.35);font-size:1.3rem">⟷</div>
+          <div class="map-node map-node--data">
+            <span class="map-node__icon">🤖</span>
+            <span class="map-node__name">AI Agent</span>
+            <span class="map-node__detail">LLM-powered</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="layer-bridge">
+        <div class="layer-bridge__line"></div>
+        <div class="layer-bridge__label">IPC · JSON-RPC 2.0 · generate.* methods</div>
+      </div>
+
+      <div class="map-layer" style="margin-bottom:0">
+        <div class="map-layer__label">Generators <span class="map-layer__badge">Python / PyTorch</span></div>
+        <div class="map-nodes" style="justify-content:center">
+          <div class="map-node">
+            <span class="map-node__icon">🗣️</span>
+            <span class="map-node__name">Mosslanding</span>
+            <span class="map-node__detail">MOSS-TTS v1.5</span>
+          </div>
+          <div class="map-node">
+            <span class="map-node__icon">🎥</span>
+            <span class="map-node__name">Wan 2.2</span>
+            <span class="map-node__detail">DiT + 3D VAE</span>
+          </div>
+          <div class="map-node">
+            <span class="map-node__icon">🎵</span>
+            <span class="map-node__name">MusicGen</span>
+            <span class="map-node__detail">Meta AudioCraft</span>
+          </div>
+          <div class="map-node">
+            <span class="map-node__icon">🔊</span>
+            <span class="map-node__name">AudioLDM 2</span>
+            <span class="map-node__detail">Text-to-Audio</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="layer-bridge">
+        <div class="layer-bridge__line"></div>
+        <div class="layer-bridge__label">stdout JSON · engine.import_media()</div>
+      </div>
+
+      <div class="map-layer" style="margin-bottom:0">
+        <div class="map-layer__label">Output <span class="map-layer__badge">Asset Gallery</span></div>
+        <div class="map-nodes" style="justify-content:center">
+          <div class="map-node" style="border-color:rgba(166,227,161,0.3)">
+            <span class="map-node__icon">📦</span>
+            <span class="map-node__name">WAV / MP4</span>
+            <span class="map-node__detail">Imported assets</span>
+          </div>
+          <div style="display:flex;align-items:center;padding:0 12px;color:rgba(203,166,247,0.35);font-size:1.3rem">→</div>
+          <div class="map-node" style="border-color:rgba(166,227,161,0.3)">
+            <span class="map-node__icon">🎞️</span>
+            <span class="map-node__name">Timeline</span>
+            <span class="map-node__detail">Agent places clip</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h3 style="margin-top:24px">IPC Handler Contract (methods.rs)</h3>
+    <div class="code-block">
+<pre>// Every generator follows this pattern (identical to generate.narration):
+"generate.{thing}" => {
+    let gen_dir = std::env::var("ROOK_{THING}_DIR")
+        .unwrap_or_else(|_| "/home/xirtus/Projects/{thing}".into());
+    let python = gen_dir.join("venv/bin/python");
+    let cli = gen_dir.join("src/cli.py");
+
+    // Spawn, capture stdout, parse JSON result:
+    // { "status": "ok", "output": "/tmp/rook_gen_xyz.ext",
+    //   "duration_seconds": 5.0, "sample_rate": 24000 }
+
+    engine.import_media(&output_path)  // → returns AssetId
+}</pre>
+    </div>
+
+    <h3>CLI Contract (stdout)</h3>
+    <p style="color:var(--muted);font-size:13px;margin:8px 0">Every generator CLI writes progress to stderr and a single JSON result line to stdout:</p>
+    <div class="code-block">
+<pre># Success
+{"status":"ok", "output":"/tmp/rook_narration_abc123.wav",
+ "duration_seconds":12.5, "sample_rate":24000}
+
+# Failure
+{"status":"error", "error":"GPU out of memory — try reducing quality"}</pre>
+    </div>
+  </section>
+
+  <!-- Generators -->
+  <section>
+    <div class="section-header">
+      <span class="section-header__icon">⚡</span>
+      <h2>Generators</h2>
+    </div>
+
+    <div class="gen-grid">
+      <div class="gen-card">
+        <div class="gen-card__header">
+          <span class="gen-card__icon">🗣️</span>
+          <span class="gen-card__title">TTS Narration</span>
+          <span class="gen-card__badge status-done">done</span>
+        </div>
+        <p class="gen-card__desc">Text-to-speech via Mosslanding MOSS-TTS v1.5. 31 languages, 24 kHz output, quality tiers 4–32 RVQ codebooks. Voice cloning from 3–10s reference audio.</p>
+        <div class="gen-card__specs">
+          <span>MOSS-TTS v1.5</span><span>31 languages</span><span>24 kHz</span><span>~4.2 GB VRAM</span><span>Apache 2.0</span>
+        </div>
+        <div class="gen-card__method">generate.narration</div>
+      </div>
+
+      <div class="gen-card">
+        <div class="gen-card__header">
+          <span class="gen-card__icon">🎭</span>
+          <span class="gen-card__title">Voice Design</span>
+          <span class="gen-card__badge status-wip">wip</span>
+        </div>
+        <p class="gen-card__desc">Create custom voices from natural language instructions via Mosslanding MOSS-VoiceGenerator. "Deep warm documentary narrator" → unique voice profile.</p>
+        <div class="gen-card__specs">
+          <span>MOSS-VoiceGenerator</span><span>Instruction→Voice</span><span>~1.2 GB VRAM</span><span>Apache 2.0</span>
+        </div>
+        <div class="gen-card__method">generate.voice</div>
+      </div>
+
+      <div class="gen-card">
+        <div class="gen-card__header">
+          <span class="gen-card__icon">🎤</span>
+          <span class="gen-card__title">Voice Cloning</span>
+          <span class="gen-card__badge status-wip">wip</span>
+        </div>
+        <p class="gen-card__desc">Clone any voice from a short reference clip. The existing <code>generate.narration</code> CLI already supports <code>--mode clone --reference-audio</code> — just needs IPC passthrough.</p>
+        <div class="gen-card__specs">
+          <span>MOSS-TTS clone mode</span><span>3–10s reference</span><span>Same GPU as TTS</span>
+        </div>
+        <div class="gen-card__method">generate.narration (clone mode)</div>
+      </div>
+
+      <div class="gen-card">
+        <div class="gen-card__header">
+          <span class="gen-card__icon">📚</span>
+          <span class="gen-card__title">Voice Library</span>
+          <span class="gen-card__badge status-wip">wip</span>
+        </div>
+        <p class="gen-card__desc">Store reference audio clips as annotated gallery assets. Tag with voice names, reuse across projects. <code>gallery.annotate(asset_id, {"kind":"voice_ref", "name":"Narrator Bob"})</code></p>
+        <div class="gen-card__specs">
+          <span>Gallery annotations</span><span>Cross-project reuse</span>
+        </div>
+        <div class="gen-card__method">gallery.annotate</div>
+      </div>
+
+      <div class="gen-card">
+        <div class="gen-card__header">
+          <span class="gen-card__icon">🎥</span>
+          <span class="gen-card__title">Video Generation</span>
+          <span class="gen-card__badge status-soon">next sprint</span>
+        </div>
+        <p class="gen-card__desc">AI video generation for B-roll filler, atmospheric shots, transitions. Primary target: Wan 2.2 T2V. Fallback: CogVideoX 6B (lighter VRAM).</p>
+        <div class="gen-card__specs">
+          <span>Wan 2.2</span><span>CogVideoX fallback</span><span>24+ GB VRAM</span><span>Apache 2.0</span>
+        </div>
+        <div class="gen-card__method">generate.video</div>
+      </div>
+
+      <div class="gen-card">
+        <div class="gen-card__header">
+          <span class="gen-card__icon">🎵</span>
+          <span class="gen-card__title">Music Generation</span>
+          <span class="gen-card__badge status-todo">deferred</span>
+        </div>
+        <p class="gen-card__desc">Background scores, stingers, and mood music. Target: MusicGen (Meta) or Stable Audio. Text-to-music with BPM and key control.</p>
+        <div class="gen-card__specs">
+          <span>MusicGen</span><span>Stable Audio</span><span>12–16 GB VRAM</span>
+        </div>
+        <div class="gen-card__method">generate.music</div>
+      </div>
+
+      <div class="gen-card">
+        <div class="gen-card__header">
+          <span class="gen-card__icon">🔊</span>
+          <span class="gen-card__title">Sound Effects</span>
+          <span class="gen-card__badge status-todo">deferred</span>
+        </div>
+        <p class="gen-card__desc">Foley, ambiance, room tone. Target: AudioLDM 2 — lightweight, text-to-audio. Can share Mosslanding's Python environment.</p>
+        <div class="gen-card__specs">
+          <span>AudioLDM 2</span><span>Foley + Ambiance</span><span>~4 GB VRAM</span>
+        </div>
+        <div class="gen-card__method">generate.soundfx</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Model Comparison Charts -->
+  <section>
+    <div class="section-header">
+      <span class="section-header__icon">📊</span>
+      <h2>Model Comparison — VRAM & Capability</h2>
+    </div>
+
+    <div class="chart-grid">
+      <div class="chart-card chart-card--media">
+        <div class="chart-card__title">GPU VRAM Requirements (GB)</div>
+        <div class="chart-card__desc">Lower is better for consumer hardware · Consumer GPU sweet-spot: ≤16 GB</div>
+        <div class="chart-card__body">
+          <table class="charts-css bar show-labels show-primary-axis show-data-axes show-4-secondary-axes" style="height:240px">
+            <caption>VRAM Usage by Model</caption>
+            <thead><tr><th scope="col">Model</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Voice Design</th><td style="--size:calc(1.2/24)"><span class="data">1.2 GB</span></td></tr>
+              <tr><th scope="row">AudioLDM 2 (FX)</th><td style="--size:calc(4/24)"><span class="data">4.0 GB</span></td></tr>
+              <tr><th scope="row">TTS Narration</th><td style="--size:calc(4.2/24)"><span class="data">4.2 GB</span></td></tr>
+              <tr><th scope="row">Music (MusicGen)</th><td style="--size:calc(14/24)"><span class="data">14 GB</span></td></tr>
+              <tr><th scope="row">Video (CogVideoX)</th><td style="--size:calc(16/24)"><span class="data">16 GB</span></td></tr>
+              <tr><th scope="row">Video (Wan 2.2)</th><td style="--size:calc(24/24)"><span class="data">24 GB</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="chart-card chart-card--media">
+        <div class="chart-card__title">Generator Implementation Status</div>
+        <div class="chart-card__desc">7 generator IPC methods across 4 readiness levels</div>
+        <div class="chart-card__body">
+          <table class="charts-css pie show-labels" style="height:240px">
+            <caption>Status Distribution</caption>
+            <thead><tr><th scope="col">Status</th><th scope="col">Count</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Live (done)</th><td style="--start:0;--end:0.143;--color:var(--green)"><span class="data">1</span></td></tr>
+              <tr><th scope="row">In Progress</th><td style="--start:0.143;--end:0.571;--color:var(--amber)"><span class="data">3</span></td></tr>
+              <tr><th scope="row">Next Sprint</th><td style="--start:0.571;--end:0.714;--color:var(--blue)"><span class="data">1</span></td></tr>
+              <tr><th scope="row">Deferred</th><td style="--start:0.714;--end:1.0;--color:var(--faint)"><span class="data">2</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="chart-card chart-card--media" style="margin-top:16px">
+      <div class="chart-card__title">MOSS-TTS Quality Tiers — RVQ Codebooks vs VRAM</div>
+      <div class="chart-card__desc">Quality (codebooks) scales linearly with GPU memory. Tier 32 recommended for production narration.</div>
+      <div class="chart-card__body">
+        <table class="charts-css bar multiple show-labels show-primary-axis show-data-axes" style="height:160px">
+          <caption>Quality Tiers</caption>
+          <thead>
+            <tr><th scope="col">Tier</th><th scope="col">VRAM (GB)</th><th scope="col">Quality Score</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Tier 4</th><td style="--size:calc(1.8/5)"><span class="data">1.8</span></td><td style="--size:calc(0.25/1)"><span class="data">0.25</span></td></tr>
+            <tr><th scope="row">Tier 8</th><td style="--size:calc(2.2/5)"><span class="data">2.2</span></td><td style="--size:calc(0.45/1)"><span class="data">0.45</span></td></tr>
+            <tr><th scope="row">Tier 16</th><td style="--size:calc(3.0/5)"><span class="data">3.0</span></td><td style="--size:calc(0.75/1)"><span class="data">0.75</span></td></tr>
+            <tr><th scope="row">Tier 32</th><td style="--size:calc(4.2/5)"><span class="data">4.2</span></td><td style="--size:calc(1/1)"><span class="data">1.00</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- WAN 2.2 — FULL DEEP DIVE                                -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <section>
+    <div class="section-header">
+      <span class="section-header__icon">🔬</span>
+      <h2>Wan 2.2 — Video Generation Deep Dive</h2>
+      <span class="section-header__badge">Next Sprint</span>
+    </div>
+
+    <!-- Hero stat block -->
+    <div class="wan-hero-stat">
+      <span class="wan-hero-stat__icon">🧠</span>
+      <div class="wan-hero-stat__content">
+        <h3>Diffusion Transformer (DiT) + 3D VAE · Alibaba Wan Team · Apache 2.0</h3>
+        <p>Wan 2.2 is the <strong>2nd generation</strong> of Alibaba's open video foundation model. It uses a full Diffusion Transformer backbone with a 3D causal VAE for spatiotemporal compression — the same architectural family as Sora. This section maps out <strong>everything</strong> needed to integrate it into Rook: architecture, capabilities, hardware requirements, prompt engineering, CLI design, and the fallback strategy.</p>
+      </div>
+    </div>
+
+    <!-- Wan Architecture Flow Diagram -->
+    <h3>Internal Architecture — How Wan 2.2 Generates Video</h3>
+    <div class="wan-arch-row">
+      <div class="wan-arch-block">
+        <span class="wan-arch-block__icon">📝</span>
+        <span class="wan-arch-block__name">Text Prompt</span>
+        <span class="wan-arch-block__detail">T5-XXL Encoder</span>
+      </div>
+      <span class="wan-arch-arrow">→</span>
+      <div class="wan-arch-block">
+        <span class="wan-arch-block__icon">🔢</span>
+        <span class="wan-arch-block__name">Text Embeddings</span>
+        <span class="wan-arch-block__detail">4096-dim tokens</span>
+      </div>
+      <span class="wan-arch-arrow">→</span>
+      <div class="wan-arch-block">
+        <span class="wan-arch-block__icon">⚡</span>
+        <span class="wan-arch-block__name">DiT Backbone</span>
+        <span class="wan-arch-block__detail">40-layer Transformer</span>
+      </div>
+      <span class="wan-arch-arrow">→</span>
+      <div class="wan-arch-block">
+        <span class="wan-arch-block__icon">🧊</span>
+        <span class="wan-arch-block__name">3D VAE Decoder</span>
+        <span class="wan-arch-block__detail">Spatiotemporal → pixels</span>
+      </div>
+      <span class="wan-arch-arrow">→</span>
+      <div class="wan-arch-block">
+        <span class="wan-arch-block__icon">🎞️</span>
+        <span class="wan-arch-block__name">Video Frames</span>
+        <span class="wan-arch-block__detail">H.264 / MP4 output</span>
+      </div>
+    </div>
+    <p style="color:var(--faint);font-size:0.62rem;text-align:center;margin-top:8px">
+      The 3D VAE compresses video into a latent space 16× smaller in spatial dimensions and 4× in temporal — dramatically reducing the token count the DiT must process. The DiT then runs 50 denoising steps, each one cross-attending to the T5 text embeddings.
+    </p>
+
+    <!-- Capability Matrix -->
+    <h3 style="margin-top:28px">Capability Matrix</h3>
+    <div class="wan-cap-grid">
+      <div class="wan-cap-card">
+        <span class="wan-cap-card__icon">📝→🎥</span>
+        <span class="wan-cap-card__title">Text-to-Video (T2V)</span>
+        <span class="wan-cap-card__desc">Primary mode. Generate video clips from natural language descriptions. Supports detailed scene composition, camera motion hints, and style descriptors.</span>
+        <span class="wan-cap-card__status wan-cap-card__status--yes">Primary Target</span>
+      </div>
+      <div class="wan-cap-card">
+        <span class="wan-cap-card__icon">🖼️→🎥</span>
+        <span class="wan-cap-card__title">Image-to-Video (I2V)</span>
+        <span class="wan-cap-card__desc">Animate a still image with text-guided motion. Ideal for Ken Burns effects, parallax, or bringing concept art to life.</span>
+        <span class="wan-cap-card__status wan-cap-card__status--yes">Supported</span>
+      </div>
+      <div class="wan-cap-card">
+        <span class="wan-cap-card__icon">✂️🎥</span>
+        <span class="wan-cap-card__title">Video Editing</span>
+        <span class="wan-cap-card__desc">Instruct-based editing: "change the sky to sunset", "remove the car". Still experimental — quality varies significantly by scene complexity.</span>
+        <span class="wan-cap-card__status wan-cap-card__status--partial">Experimental</span>
+      </div>
+      <div class="wan-cap-card">
+        <span class="wan-cap-card__icon">🔁</span>
+        <span class="wan-cap-card__title">Video Extension</span>
+        <span class="wan-cap-card__desc">Continue a video beyond its original length. Last-frame conditioning with text guidance for the extended segment.</span>
+        <span class="wan-cap-card__status wan-cap-card__status--partial">Limited</span>
+      </div>
+      <div class="wan-cap-card">
+        <span class="wan-cap-card__icon">🎭</span>
+        <span class="wan-cap-card__title">Style Control</span>
+        <span class="wan-cap-card__desc">Style prompts: "cinematic", "anime", "stop-motion", "drone footage". LoRA adapters available for consistent style transfer.</span>
+        <span class="wan-cap-card__status wan-cap-card__status--yes">LoRA Support</span>
+      </div>
+      <div class="wan-cap-card">
+        <span class="wan-cap-card__icon">📐</span>
+        <span class="wan-cap-card__title">Resolution Range</span>
+        <span class="wan-cap-card__desc">480×320 up to 1280×720. Native training at 720×480. Higher resolutions possible with tiling but increase VRAM dramatically.</span>
+        <span class="wan-cap-card__status wan-cap-card__status--partial">480p–720p</span>
+      </div>
+    </div>
+
+    <!-- Resolution / VRAM Matrix -->
+    <h3 style="margin-top:28px">Resolution ↔ VRAM Matrix</h3>
+    <p style="color:var(--muted);font-size:0.72rem;margin-bottom:14px">Wan 2.2 on a 24 GB GPU. Green = comfortable, amber = tight, red = OOM risk.</p>
+    <div class="wan-res-grid">
+      <div class="wan-res-chip wan-res-chip--green">
+        <span class="wan-res-chip__res">480×320</span>
+        <span class="wan-res-chip__vram">~12 GB · 5s clip</span>
+      </div>
+      <div class="wan-res-chip wan-res-chip--green">
+        <span class="wan-res-chip__res">640×480</span>
+        <span class="wan-res-chip__vram">~16 GB · 5s clip</span>
+      </div>
+      <div class="wan-res-chip wan-res-chip--green">
+        <span class="wan-res-chip__res">720×480</span>
+        <span class="wan-res-chip__vram">~18 GB · 5s clip</span>
+      </div>
+      <div class="wan-res-chip wan-res-chip--amber">
+        <span class="wan-res-chip__res">960×540</span>
+        <span class="wan-res-chip__vram">~20 GB · 5s clip</span>
+      </div>
+      <div class="wan-res-chip wan-res-chip--amber">
+        <span class="wan-res-chip__res">1280×720</span>
+        <span class="wan-res-chip__vram">~22 GB · 3s clip</span>
+      </div>
+      <div class="wan-res-chip wan-res-chip--red">
+        <span class="wan-res-chip__res">1280×720</span>
+        <span class="wan-res-chip__vram">OOM · 5s clip</span>
+      </div>
+      <div class="wan-res-chip wan-res-chip--red">
+        <span class="wan-res-chip__res">1920×1080</span>
+        <span class="wan-res-chip__vram">OOM · any duration</span>
+      </div>
+    </div>
+
+    <!-- Model Comparison Charts -->
+    <h3 style="margin-top:28px">Competitive Landscape — 5 Video Models Compared</h3>
+    <div class="chart-grid">
+      <div class="chart-card chart-card--media">
+        <div class="chart-card__title">VRAM Requirements (GB)</div>
+        <div class="chart-card__desc">Consumer GPU sweet-spot ≤16 GB · Lower is better</div>
+        <div class="chart-card__body">
+          <table class="charts-css column show-labels show-primary-axis show-data-axes show-4-secondary-axes" style="height:200px">
+            <caption>VRAM per Model</caption>
+            <thead><tr><th scope="col">Model</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Pyramid Flow</th><td style="--size:calc(8/24)"><span class="data">8 GB</span></td></tr>
+              <tr><th scope="row">SVD (img2vid)</th><td style="--size:calc(12/24)"><span class="data">12 GB</span></td></tr>
+              <tr><th scope="row">CogVideoX 6B</th><td style="--size:calc(16/24)"><span class="data">16 GB</span></td></tr>
+              <tr><th scope="row">HunyuanVideo</th><td style="--size:calc(20/24)"><span class="data">20 GB</span></td></tr>
+              <tr><th scope="row">Wan 2.2</th><td style="--size:calc(24/24)"><span class="data">24+ GB</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="chart-card chart-card--media">
+        <div class="chart-card__title">Quality vs Accessibility Score</div>
+        <div class="chart-card__desc">Composite score: resolution × motion quality × prompt adherence ÷ VRAM</div>
+        <div class="chart-card__body">
+          <table class="charts-css bar multiple show-labels show-primary-axis show-data-axes" style="height:200px">
+            <caption>Quality (1–10) vs Accessibility (1–10)</caption>
+            <thead>
+              <tr><th scope="col">Model</th><th scope="col">Quality</th><th scope="col">Accessibility</th></tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">Pyramid Flow</th><td style="--size:calc(4/10)"><span class="data">4</span></td><td style="--size:calc(9/10)"><span class="data">9</span></td></tr>
+              <tr><th scope="row">SVD</th><td style="--size:calc(6/10)"><span class="data">6</span></td><td style="--size:calc(7/10)"><span class="data">7</span></td></tr>
+              <tr><th scope="row">CogVideoX 6B</th><td style="--size:calc(7/10)"><span class="data">7</span></td><td style="--size:calc(6/10)"><span class="data">6</span></td></tr>
+              <tr><th scope="row">HunyuanVideo</th><td style="--size:calc(8/10)"><span class="data">8</span></td><td style="--size:calc(4/10)"><span class="data">4</span></td></tr>
+              <tr><th scope="row">Wan 2.2</th><td style="--size:calc(9/10)"><span class="data">9</span></td><td style="--size:calc(2/10)"><span class="data">2</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Detailed Benchmark Table -->
+    <h3 style="margin-top:24px">Wan 2.2 — Detailed GPU Benchmarks</h3>
+    <p style="color:var(--muted);font-size:0.72rem;margin-bottom:14px">5-second clip, 720×480, 24 fps, 50 steps, guidance_scale=7.5. With Flash Attention 2 enabled where supported.</p>
+    <div class="chart-card chart-card--media" style="margin-bottom:16px">
+      <div class="chart-card__title">Generation Speed by Hardware Tier</div>
+      <div class="chart-card__desc">Time to first frame vs total generation time</div>
+      <div class="chart-card__body">
+        <table class="charts-css area show-labels show-primary-axis" style="height:200px">
+          <caption>Generation Time (minutes)</caption>
+          <thead><tr><th scope="col">GPU</th><th scope="col">Minutes</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">A100 80 GB</th><td style="--start:0;--size:calc(7/45)"><span class="data">5–7 min</span></td></tr>
+            <tr><th scope="row">A6000 48 GB</th><td style="--start:calc(7/45);--size:calc(5/45)"><span class="data">8–12 min</span></td></tr>
+            <tr><th scope="row">RTX 4090 24 GB</th><td style="--start:calc(12/45);--size:calc(10/45)"><span class="data">18–22 min</span></td></tr>
+            <tr><th scope="row">RTX 3090 24 GB</th><td style="--start:calc(22/45);--size:calc(8/45)"><span class="data">28–34 min</span></td></tr>
+            <tr><th scope="row">RTX 4070 Ti 12 GB</th><td style="--start:calc(30/45);--size:calc(6/45)"><span class="data">OOM / tiled</span></td></tr>
+            <tr><th scope="row">RTX 3080 10 GB</th><td style="--start:calc(36/45);--size:calc(9/45)"><span class="data">OOM — unusable</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="chart-card chart-card--media">
+      <div class="chart-card__title">Steps vs Quality Tradeoff</div>
+      <div class="chart-card__desc">More denoising steps = better quality but linear time increase. Sweet spot: 30–50 steps.</div>
+      <div class="chart-card__body">
+        <table class="charts-css bar show-labels show-data-axes" style="height:160px">
+          <caption>Quality Score (1–10) by Step Count</caption>
+          <thead><tr><th scope="col">Steps</th><th scope="col">Quality</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">10 steps</th><td style="--size:calc(3.5/10)"><span class="data">3.5 — Blurry</span></td></tr>
+            <tr><th scope="row">20 steps</th><td style="--size:calc(5.5/10)"><span class="data">5.5 — Usable</span></td></tr>
+            <tr><th scope="row">30 steps</th><td style="--size:calc(7/10)"><span class="data">7.0 — Good</span></td></tr>
+            <tr><th scope="row">50 steps</th><td style="--size:calc(8.5/10)"><span class="data">8.5 — Great</span></td></tr>
+            <tr><th scope="row">100 steps</th><td style="--size:calc(9/10)"><span class="data">9.0 — Diminishing</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Inference Parameters -->
+    <h3 style="margin-top:28px">Inference Parameter Space</h3>
+    <p style="color:var(--muted);font-size:0.72rem;margin-bottom:12px">Every parameter the CLI wrapper will expose, with safe defaults and valid ranges.</p>
+    <div class="param-grid">
+      <div class="param-item">
+        <span class="param-item__icon">📝</span>
+        <div class="param-item__info">
+          <span class="param-item__name">prompt</span>
+          <span class="param-item__range">string · required</span>
+          <span class="param-item__desc">Natural language video description. T5-XXL encoded.</span>
+        </div>
+      </div>
+      <div class="param-item">
+        <span class="param-item__icon">🚫</span>
+        <div class="param-item__info">
+          <span class="param-item__name">negative_prompt</span>
+          <span class="param-item__range">string · default: "text, watermark, blurry, distorted, low quality"</span>
+          <span class="param-item__desc">Unconditional guidance — what to avoid.</span>
+        </div>
+      </div>
+      <div class="param-item">
+        <span class="param-item__icon">📐</span>
+        <div class="param-item__info">
+          <span class="param-item__name">width / height</span>
+          <span class="param-item__range">int · 480–1280 / 320–720</span>
+          <span class="param-item__desc">Must be multiples of 16. Higher = more VRAM.</span>
+        </div>
+      </div>
+      <div class="param-item">
+        <span class="param-item__icon">⏱️</span>
+        <div class="param-item__info">
+          <span class="param-item__name">duration_s</span>
+          <span class="param-item__range">float · 1.0–8.0 · default: 5.0</span>
+          <span class="param-item__desc">Clip length in seconds. Longer = more frames = more VRAM.</span>
+        </div>
+      </div>
+      <div class="param-item">
+        <span class="param-item__icon">🎞️</span>
+        <div class="param-item__info">
+          <span class="param-item__name">fps</span>
+          <span class="param-item__range">int · 8–30 · default: 24</span>
+          <span class="param-item__desc">Frames per second. Lower fps = fewer frames to generate.</span>
+        </div>
+      </div>
+      <div class="param-item">
+        <span class="param-item__icon">🪜</span>
+        <div class="param-item__info">
+          <span class="param-item__name">steps</span>
+          <span class="param-item__range">int · 10–100 · default: 50</span>
+          <span class="param-item__desc">Denoising steps. 30 = fast preview, 50 = quality, 100 = diminishing returns.</span>
+        </div>
+      </div>
+      <div class="param-item">
+        <span class="param-item__icon">🧭</span>
+        <div class="param-item__info">
+          <span class="param-item__name">guidance_scale</span>
+          <span class="param-item__range">float · 1.0–20.0 · default: 7.5</span>
+          <span class="param-item__desc">How strongly to follow the prompt. 5 = creative, 10 = literal, 15+ = overcooked.</span>
+        </div>
+      </div>
+      <div class="param-item">
+        <span class="param-item__icon">🎲</span>
+        <div class="param-item__info">
+          <span class="param-item__name">seed</span>
+          <span class="param-item__range">int · -1 for random · default: -1</span>
+          <span class="param-item__desc">Fixed seed for reproducible results. -1 = random per generation.</span>
+        </div>
+      </div>
+      <div class="param-item">
+        <span class="param-item__icon">🖼️</span>
+        <div class="param-item__info">
+          <span class="param-item__name">reference_image</span>
+          <span class="param-item__range">path · optional</span>
+          <span class="param-item__desc">First frame for image-to-video mode. Activates I2V pipeline.</span>
+        </div>
+      </div>
+      <div class="param-item">
+        <span class="param-item__icon">🎨</span>
+        <div class="param-item__info">
+          <span class="param-item__name">lora_path</span>
+          <span class="param-item__range">path · optional</span>
+          <span class="param-item__desc">LoRA adapter weights for style control. Community LoRAs on CivitAI/HuggingFace.</span>
+        </div>
+      </div>
+      <div class="param-item">
+        <span class="param-item__icon">⚙️</span>
+        <div class="param-item__info">
+          <span class="param-item__name">quality / preset</span>
+          <span class="param-item__range">enum · "fast" | "balanced" | "quality"</span>
+          <span class="param-item__desc">Preset bundles: fast (30 steps, 480p), balanced (50 steps, 720p), quality (75 steps, 720p).</span>
+        </div>
+      </div>
+      <div class="param-item">
+        <span class="param-item__icon">💾</span>
+        <div class="param-item__info">
+          <span class="param-item__name">output_format</span>
+          <span class="param-item__range">enum · "mp4" | "frames" · default: "mp4"</span>
+          <span class="param-item__desc">MP4 (H.264) for direct import, or raw PNG frame sequence for post-processing.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Prompt Engineering -->
+    <h3 style="margin-top:28px">Prompt Engineering for Video Generation</h3>
+    <p style="color:var(--muted);font-size:0.72rem;margin-bottom:14px">Video prompts need more structure than image prompts. Wan 2.2 responds to: <strong>subject + action + scene + camera + style + quality tags</strong>.</p>
+
+    <div class="prompt-card">
+      <div class="prompt-card__label">✅ Strong Prompt — B-Roll</div>
+      <div class="prompt-card__text">"Aerial drone shot of misty rainforest canopy at sunrise, slow forward motion, golden hour lighting, 4K cinematic, vibrant greens"</div>
+      <div class="prompt-card__negative">Negative: "people, text, watermark, blurry, shaky camera, overexposed"</div>
+    </div>
+    <div class="prompt-card">
+      <div class="prompt-card__label">✅ Strong Prompt — Atmospheric</div>
+      <div class="prompt-card__text">"Calm ocean waves rolling onto white sand beach at sunset, gentle motion, warm colors, shallow depth of field, cinematic 24fps"</div>
+      <div class="prompt-card__negative">Negative: "text, watermark, fast motion, people, buildings, unnatural colors"</div>
+    </div>
+    <div class="prompt-card">
+      <div class="prompt-card__label">✅ Strong Prompt — Transition</div>
+      <div class="prompt-card__text">"Abstract flowing particles forming and dissolving, smooth continuous motion, dark background with glowing cyan and purple highlights, seamless loop feel"</div>
+      <div class="prompt-card__negative">Negative: "text, hard cuts, static, flickering, faces, letters"</div>
+    </div>
+    <div class="prompt-card">
+      <div class="prompt-card__label">❌ Weak Prompt — What to Avoid</div>
+      <div class="prompt-card__text">"cool video of nature"</div>
+      <div class="prompt-card__negative">Too vague — no camera direction, no motion description, no style guidance. Wan 2.2 will hallucinate random scenes.</div>
+    </div>
+
+    <!-- Fallback Strategy -->
+    <h3 style="margin-top:28px">Fallback Strategy — What If Wan 2.2 Can't Run?</h3>
+    <p style="color:var(--muted);font-size:0.72rem;margin-bottom:14px">Wan 2.2's 24 GB VRAM floor excludes most consumer GPUs. The CLI wrapper implements <strong>automatic fallback</strong>: detect available VRAM → select best available model.</p>
+
+    <div class="table-wrap" style="margin-bottom:20px">
+      <table>
+        <thead><tr><th>VRAM Available</th><th>Primary Model</th><th>Fallback Model</th><th>Max Resolution</th><th>Quality</th></tr></thead>
+        <tbody>
+          <tr><td><strong>≥ 24 GB</strong></td><td>Wan 2.2</td><td>—</td><td>1280×720 @ 5s</td><td><span style="color:var(--green)">●●●●●</span></td></tr>
+          <tr><td><strong>16–24 GB</strong></td><td>Wan 2.2 (tiled)</td><td>CogVideoX 6B</td><td>960×540 @ 5s</td><td><span style="color:var(--amber)">●●●●○</span></td></tr>
+          <tr><td><strong>12–16 GB</strong></td><td>CogVideoX 6B</td><td>Pyramid Flow</td><td>720×480 @ 5s</td><td><span style="color:var(--amber)">●●●○○</span></td></tr>
+          <tr><td><strong>8–12 GB</strong></td><td>Pyramid Flow</td><td>SVD (img2vid only)</td><td>640×480 @ 4s</td><td><span style="color:var(--red)">●●○○○</span></td></tr>
+          <tr><td><strong>&lt; 8 GB</strong></td><td colspan="2">Video generation unavailable — agent falls back to static image + Ken Burns</td><td>—</td><td><span style="color:var(--faint)">N/A</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="chart-card chart-card--media">
+      <div class="chart-card__title">Fallback Model Selection — Decision Flow</div>
+      <div class="chart-card__desc">VRAM detected at CLI startup → model auto-selected from priority chain</div>
+      <div class="chart-card__body">
+        <table class="charts-css bar show-labels show-data-axes" style="height:180px">
+          <caption>Model Priority by VRAM Tier</caption>
+          <thead><tr><th scope="col">VRAM Tier</th><th scope="col">Priority Score</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Wan 2.2 (≥24 GB)</th><td style="--size:1"><span class="data">1.00 — Best</span></td></tr>
+            <tr><th scope="row">CogVideoX 6B</th><td style="--size:calc(0.75/1)"><span class="data">0.75 — Strong</span></td></tr>
+            <tr><th scope="row">Pyramid Flow</th><td style="--size:calc(0.55/1)"><span class="data">0.55 — Good</span></td></tr>
+            <tr><th scope="row">SVD (img2vid)</th><td style="--size:calc(0.40/1)"><span class="data">0.40 — Limited</span></td></tr>
+            <tr><th scope="row">Static + Ken Burns</th><td style="--size:calc(0.20/1)"><span class="data">0.20 — Fallback</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Alternatives Watchlist -->
+    <h3 style="margin-top:28px">Alternatives & Emerging Models</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Model</th><th>Organization</th><th>VRAM</th><th>License</th><th>Strengths</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Wan 2.2</strong></td><td>Alibaba</td><td>24 GB</td><td>Apache 2.0</td><td>Best quality, DiT architecture, active research</td><td>Primary target</td></tr>
+          <tr><td><strong>CogVideoX 6B</strong></td><td>THUDM (Tsinghua)</td><td>16 GB</td><td>Apache 2.0</td><td>Better resolution than Wan, strong text adherence, 3D causal VAE</td><td>Primary fallback</td></tr>
+          <tr><td><strong>HunyuanVideo 13B</strong></td><td>Tencent</td><td>20 GB</td><td>Open weights</td><td>Strong motion quality, 13B parameters, active community</td><td>Secondary fallback</td></tr>
+          <tr><td><strong>Pyramid Flow</strong></td><td>PKU / Kuaishou</td><td>8 GB</td><td>MIT</td><td>Extremely efficient, fast inference, good for low-VRAM</td><td>Tertiary fallback</td></tr>
+          <tr><td><strong>Stable Video Diffusion</strong></td><td>Stability AI</td><td>12 GB</td><td>Non-commercial</td><td>Mature ecosystem, best img2vid, production-tested</td><td>Watch — license issue</td></tr>
+          <tr><td><strong>LTX-Video</strong></td><td>Lightricks</td><td>8 GB</td><td>Apache 2.0</td><td>Real-time capable, lightweight DiT, 768×512</td><td>Watch — emerging</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- CLI Wrapper Design -->
+    <h3 style="margin-top:28px">generate.video — CLI Wrapper Architecture</h3>
+    <p style="color:var(--muted);font-size:0.72rem;margin-bottom:14px">
+      Following the same pattern as Mosslanding's <code>src/cli.py</code>. The Wan CLI wrapper lives at <code>/home/xirtus/Projects/wan-video/src/cli.py</code> and is called by Rook's IPC handler as a subprocess.
+    </p>
+
+    <div class="wan-arch-row">
+      <div class="wan-arch-block">
+        <span class="wan-arch-block__icon">🦀</span>
+        <span class="wan-arch-block__name">Rook IPC</span>
+        <span class="wan-arch-block__detail">generate.video</span>
+      </div>
+      <span class="wan-arch-arrow">→</span>
+      <div class="wan-arch-block">
+        <span class="wan-arch-block__icon">🐍</span>
+        <span class="wan-arch-block__name">CLI Entry</span>
+        <span class="wan-arch-block__detail">src/cli.py</span>
+      </div>
+      <span class="wan-arch-arrow">→</span>
+      <div class="wan-arch-block">
+        <span class="wan-arch-block__icon">🔍</span>
+        <span class="wan-arch-block__name">VRAM Probe</span>
+        <span class="wan-arch-block__detail">torch.cuda</span>
+      </div>
+      <span class="wan-arch-arrow">→</span>
+      <div class="wan-arch-block">
+        <span class="wan-arch-block__icon">🎯</span>
+        <span class="wan-arch-block__name">Model Select</span>
+        <span class="wan-arch-block__detail">Wan / CogVideoX / Pyramid</span>
+      </div>
+      <span class="wan-arch-arrow">→</span>
+      <div class="wan-arch-block">
+        <span class="wan-arch-block__icon">⚡</span>
+        <span class="wan-arch-block__name">Inference</span>
+        <span class="wan-arch-block__detail">DiT denoising loop</span>
+      </div>
+      <span class="wan-arch-arrow">→</span>
+      <div class="wan-arch-block">
+        <span class="wan-arch-block__icon">📦</span>
+        <span class="wan-arch-block__name">Export MP4</span>
+        <span class="wan-arch-block__detail">H.264 encode</span>
+      </div>
+    </div>
+
+    <div class="code-block" style="margin-top:20px">
+<pre># CLI usage (called by Rook IPC handler):
+python venv/bin/python src/cli.py \
+  --prompt "Aerial drone shot of misty rainforest at sunrise, slow forward motion" \
+  --width 1280 --height 720 --duration 5.0 --fps 24 \
+  --steps 50 --guidance-scale 7.5 \
+  --preset quality \
+  --output /tmp/rook_gen_vid_e5f6.mp4
+
+# VRAM-aware auto-fallback:
+python venv/bin/python src/cli.py \
+  --prompt "City traffic timelapse at night" \
+  --auto-fallback \        # ← selects best model for available VRAM
+  --output /tmp/rook_gen_vid_auto.mp4</pre>
+    </div>
+
+    <!-- IPC Contract -->
+    <h3 style="margin-top:24px">generate.video — Full IPC Contract</h3>
+    <div class="code-block">
+<pre>// Request — all parameters the agent can send
+{
+  "method": "generate.video",
+  "params": {
+    "prompt":           "Aerial drone shot of misty rainforest canopy at sunrise, slow forward motion",
+    "negative_prompt":  "text, watermark, blurry, distorted, people, overexposed",
+    "width":            1280,
+    "height":           720,
+    "duration_s":       5.0,
+    "fps":              24,
+    "steps":            50,
+    "guidance_scale":   7.5,
+    "seed":             -1,
+    "preset":           "quality",
+    "reference_image":  null,
+    "lora_path":        null,
+    "auto_fallback":    true
+  }
+}
+
+// Response — success
+{
+  "generated":          true,
+  "model_used":         "wan-2.2",
+  "fallback_used":      false,
+  "asset_id":           "a1b2c3d4e5f6…",
+  "output_path":        "/tmp/rook_gen_vid_e5f6.mp4",
+  "duration_seconds":   5.0,
+  "duration_frames":    120,
+  "resolution":         [1280, 720],
+  "fps":                24,
+  "seed_used":          42,
+  "generation_time_s":  1320.5,
+  "vram_peak_gb":       22.1
+}
+
+// Response — fallback used
+{
+  "generated":          true,
+  "model_used":         "cogvideox-6b",
+  "fallback_used":      true,
+  "fallback_reason":    "Wan 2.2 requires 24 GB VRAM, only 16 GB available",
+  "asset_id":           "a1b2c3d4e5f6…",
+  "output_path":        "/tmp/rook_gen_vid_e5f6.mp4",
+  "duration_seconds":   5.0,
+  "duration_frames":    120,
+  "resolution":         [720, 480],
+  "fps":                24,
+  "seed_used":          42,
+  "generation_time_s":  580.2,
+  "vram_peak_gb":       14.8
+}
+
+// Response — failure
+{
+  "generated":          false,
+  "error":              "VRAM insufficient",
+  "error_detail":       "All models require ≥8 GB VRAM. Only 6 GB detected on NVIDIA GeForce GTX 1660.",
+  "vram_available_gb":  6.0,
+  "vram_required_gb":   8.0
+}</pre>
+    </div>
+
+    <!-- Roadmap for Wan integration -->
+    <h3 style="margin-top:28px">Wan 2.2 Integration Roadmap</h3>
+    <div class="priority-timeline" style="margin-top:12px">
+      <div class="pt-entry pt-entry--now">
+        <div class="pt-entry__header">
+          <span class="pt-entry__phase pt-entry__phase--now">Week 1</span>
+          <span class="pt-entry__title">CLI skeleton — follow Mosslanding pattern, arg parser, VRAM probe</span>
+          <span class="pt-entry__effort">1 day</span>
+        </div>
+        <div class="pt-entry__desc">Create <code>src/cli.py</code> with argparse, torch.cuda VRAM detection, and model selection logic. Stub out the inference call.</div>
+      </div>
+      <div class="pt-entry pt-entry--now">
+        <div class="pt-entry__header">
+          <span class="pt-entry__phase pt-entry__phase--now">Week 1</span>
+          <span class="pt-entry__title">Wan 2.2 pipeline integration — load model, run T2V inference, export MP4</span>
+          <span class="pt-entry__effort">2 days</span>
+        </div>
+        <div class="pt-entry__desc">Wire the HuggingFace diffusers pipeline. Handle model download/cache. Test with 720×480 @ 5s benchmark prompts.</div>
+      </div>
+      <div class="pt-entry pt-entry--sprint">
+        <div class="pt-entry__header">
+          <span class="pt-entry__phase pt-entry__phase--sprint">Week 2</span>
+          <span class="pt-entry__title">Fallback models — CogVideoX, Pyramid Flow integration</span>
+          <span class="pt-entry__effort">2 days</span>
+        </div>
+        <div class="pt-entry__desc">Add alternate model pipelines. Implement auto-fallback chain. Test across VRAM tiers (8/12/16/24 GB).</div>
+      </div>
+      <div class="pt-entry pt-entry--sprint">
+        <div class="pt-entry__header">
+          <span class="pt-entry__phase pt-entry__phase--sprint">Week 2</span>
+          <span class="pt-entry__title">I2V + LoRA support — image-to-video mode and style adapters</span>
+          <span class="pt-entry__effort">1 day</span>
+        </div>
+        <div class="pt-entry__desc">Add --reference-image flag for I2V. Add --lora-path for style LoRAs. Test with common LoRA weights.</div>
+      </div>
+      <div class="pt-entry pt-entry--sprint">
+        <div class="pt-entry__header">
+          <span class="pt-entry__phase pt-entry__phase--sprint">Week 2</span>
+          <span class="pt-entry__title">IPC wiring — methods.rs handler + integration tests</span>
+          <span class="pt-entry__effort">1 day</span>
+        </div>
+        <div class="pt-entry__desc">Add generate.video to Rook's IPC handler. Test end-to-end: agent → IPC → CLI → import_media → timeline.</div>
+      </div>
+      <div class="pt-entry pt-entry--next">
+        <div class="pt-entry__header">
+          <span class="pt-entry__phase pt-entry__phase--next">Week 3+</span>
+          <span class="pt-entry__title">Optimization — Flash Attention 2, xFormers, torch.compile, quantization</span>
+          <span class="pt-entry__effort">Ongoing</span>
+        </div>
+        <div class="pt-entry__desc">Profile and optimize inference. Explore INT8/FP8 quantization to reduce VRAM. Benchmark against baseline.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Mosslanding Deep Dive -->
+  <section>
+    <div class="section-header">
+      <span class="section-header__icon">🎙️</span>
+      <h2>Mosslanding — Audio Generation Deep Dive</h2>
+      <span class="section-header__badge">Live</span>
+    </div>
+
+    <p style="color:var(--muted);font-size:14px;margin:8px 0 16px">
+      Mosslanding is a desktop TTS application built around MOSS-TTS v1.5 from OpenMOSS.
+      Located at <code>/home/xirtus_arch/Projects/Mosslanding</code>. Already wired to Rook
+      via <code>generate.narration</code> IPC.
+    </p>
+
+    <div class="chart-card chart-card--media" style="margin-bottom:20px">
+      <div class="chart-card__title">Mosslanding Capability Implementation Progress</div>
+      <div class="chart-card__desc">4 capabilities — TTS live, Voice Design & Cloning in progress</div>
+      <div class="chart-card__body">
+        <table class="charts-css bar show-labels show-data-axes" style="height:160px">
+          <caption>Capability Completion %</caption>
+          <thead><tr><th scope="col">Capability</th><th scope="col">Progress %</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">TTS Synthesis</th><td style="--size:1"><span class="data">100% — Live</span></td></tr>
+            <tr><th scope="row">Voice Cloning</th><td style="--size:0.9"><span class="data">90% — CLI ready</span></td></tr>
+            <tr><th scope="row">Voice Design</th><td style="--size:0.6"><span class="data">60% — Flag to add</span></td></tr>
+            <tr><th scope="row">Voice Continuation</th><td style="--size:0.2"><span class="data">20% — Planned</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Capability</th><th>Model</th><th>Details</th></tr></thead>
+        <tbody>
+          <tr><td><strong>TTS Synthesis</strong></td><td>MOSS-TTS v1.5</td><td>31 languages, 24 kHz output, quality tiers 4/8/16/32 RVQ codebooks</td></tr>
+          <tr><td><strong>Voice Design</strong></td><td>MOSS-VoiceGenerator</td><td>Create voice from natural language instruction: "warm documentary narrator"</td></tr>
+          <tr><td><strong>Voice Cloning</strong></td><td>MOSS-TTS (clone mode)</td><td>Clone any voice from 3–10s reference audio snippet</td></tr>
+          <tr><td><strong>Voice Continuation</strong></td><td>MOSS-TTS (continue mode)</td><td>Continue speaking from an existing audio clip</td></tr>
+          <tr><td><strong>GPU Support</strong></td><td>CUDA + Flash Attention</td><td>~4.2 GB VRAM, expandable segments allocator, device_map="auto"</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 style="margin-top:24px">CLI Already Fully Functional</h3>
+    <p style="color:var(--muted);font-size:13px;margin:8px 0">
+      The existing CLI at <code>src/cli.py</code> supports TTS, voice design, cloning, and continuation.
+      Only the IPC wrapper needs expansion to expose the additional modes to the agent.
+    </p>
+    <div class="code-block">
+<pre># Current (live via generate.narration)
+python venv/bin/python src/cli.py \
+  --text "Welcome to the documentary" \
+  --language English --quality 32 \
+  --output /tmp/narration.wav
+
+# Voice Design (CLI flag to add: --voice-instruction)
+python venv/bin/python src/cli.py \
+  --text "The Amazon spans 5.5 million square kilometers" \
+  --voice-instruction "Deep, warm, documentary narrator, measured pace" \
+  --quality 32 --output /tmp/designed_voice.wav
+
+# Voice Cloning (already in CLI, just needs IPC passthrough)
+python venv/bin/python src/cli.py \
+  --text "Custom narration in Bob's voice" \
+  --reference-audio /tmp/bob_reference.wav \
+  --mode clone --quality 32 --output /tmp/cloned.wav</pre>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- VOICE DESIGN — DEEP DIVE                                -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <section>
+    <div class="section-header">
+      <span class="section-header__icon">🎭</span>
+      <h2>Voice Design — Instruction-to-Voice Deep Dive</h2>
+      <span class="section-header__badge">WIP · This Sprint</span>
+    </div>
+
+    <div class="wan-hero-stat">
+      <span class="wan-hero-stat__icon">🧬</span>
+      <div class="wan-hero-stat__content">
+        <h3>MOSS-VoiceGenerator · Natural Language → Voice Profile · ~1.2 GB VRAM</h3>
+        <p>Voice Design lets the agent create unique TTS voices from natural language descriptions. The model encodes a voice instruction (e.g., <em>"deep warm documentary narrator, measured pace, rich low end"</em>) into a voice conditioning vector that MOSS-TTS uses for synthesis. This is distinct from cloning — no reference audio needed, just words.</p>
+      </div>
+    </div>
+
+    <h3>How Voice Design Works — Internal Pipeline</h3>
+    <div class="wan-arch-row">
+      <div class="wan-arch-block">
+        <span class="wan-arch-block__icon">📝</span>
+        <span class="wan-arch-block__name">Voice Instruction</span>
+        <span class="wan-arch-block__detail">Natural language</span>
+      </div>
+      <span class="wan-arch-arrow">→</span>
+      <div class="wan-arch-block">
+        <span class="wan-arch-block__icon">🔢</span>
+        <span class="wan-arch-block__name">Instruction Encoder</span>
+        <span class="wan-arch-block__detail">CLAP-style text encoder</span>
+      </div>
+      <span class="wan-arch-arrow">→</span>
+      <div class="wan-arch-block">
+        <span class="wan-arch-block__icon">🧬</span>
+        <span class="wan-arch-block__name">Voice Embedding</span>
+        <span class="wan-arch-block__detail">512-dim vector</span>
+      </div>
+      <span class="wan-arch-arrow">→</span>
+      <div class="wan-arch-block">
+        <span class="wan-arch-block__icon">🗣️</span>
+        <span class="wan-arch-block__name">MOSS-TTS Decoder</span>
+        <span class="wan-arch-block__detail">RVQ + vocoder</span>
+      </div>
+      <span class="wan-arch-arrow">→</span>
+      <div class="wan-arch-block">
+        <span class="wan-arch-block__icon">🎵</span>
+        <span class="wan-arch-block__name">Designed Voice</span>
+        <span class="wan-arch-block__detail">24 kHz WAV</span>
+      </div>
+    </div>
+    <p style="color:var(--faint);font-size:0.62rem;text-align:center;margin-top:8px">
+      The instruction encoder is a frozen CLAP-style text encoder fine-tuned on voice description pairs. It maps free-form descriptions into the same conditioning space the TTS decoder expects from reference audio. This means a designed voice and a cloned voice of the same character would produce similar conditioning vectors.
+    </p>
+
+    <!-- Voice Dimensions -->
+    <h3 style="margin-top:28px">Voice Dimension Space — What Instructions Can Control</h3>
+    <p style="color:var(--muted);font-size:0.72rem;margin-bottom:14px">The instruction encoder responds to 8 major perceptual dimensions. Combine them freely — the model interpolates in latent space.</p>
+    <div class="voice-dim-grid">
+      <div class="voice-dim-card">
+        <span class="voice-dim-card__icon">🎚️</span>
+        <span class="voice-dim-card__name">Pitch</span>
+        <span class="voice-dim-card__range">"deep bass" → "high squeaky"</span>
+        <span class="voice-dim-card__desc">Fundamental frequency range. Affects perceived gender and authority.</span>
+      </div>
+      <div class="voice-dim-card">
+        <span class="voice-dim-card__icon">🧵</span>
+        <span class="voice-dim-card__name">Texture</span>
+        <span class="voice-dim-card__range">"smooth silky" → "gravelly rough"</span>
+        <span class="voice-dim-card__desc">Harmonic richness and noise floor. "Gravelly" = aspirated noise in higher bands.</span>
+      </div>
+      <div class="voice-dim-card">
+        <span class="voice-dim-card__icon">⏱️</span>
+        <span class="voice-dim-card__name">Pace</span>
+        <span class="voice-dim-card__range">"rapid fire" → "measured drawl"</span>
+        <span class="voice-dim-card__desc">Speaking rate. Affects pause insertion and phoneme duration targets.</span>
+      </div>
+      <div class="voice-dim-card">
+        <span class="voice-dim-card__icon">🎭</span>
+        <span class="voice-dim-card__name">Timbre</span>
+        <span class="voice-dim-card__range">"warm rich" → "cold metallic"</span>
+        <span class="voice-dim-card__desc">Spectral envelope. Warm = boosted low-mids. Cold = scooped mids, bright highs.</span>
+      </div>
+      <div class="voice-dim-card">
+        <span class="voice-dim-card__icon">💪</span>
+        <span class="voice-dim-card__name">Weight</span>
+        <span class="voice-dim-card__range">"airy whisper" → "booming authoritative"</span>
+        <span class="voice-dim-card__desc">Perceived loudness and projection. Controls sub-harmonic energy.</span>
+      </div>
+      <div class="voice-dim-card">
+        <span class="voice-dim-card__icon">🎯</span>
+        <span class="voice-dim-card__name">Articulation</span>
+        <span class="voice-dim-card__range">"crisp precise" → "lazy slurred"</span>
+        <span class="voice-dim-card__desc">Consonant clarity and vowel precision. Crisp = sharp formant transitions.</span>
+      </div>
+      <div class="voice-dim-card">
+        <span class="voice-dim-card__icon">😊</span>
+        <span class="voice-dim-card__name">Expression</span>
+        <span class="voice-dim-card__range">"neutral flat" → "animated dynamic"</span>
+        <span class="voice-dim-card__desc">Pitch variance and prosody modulation. Animated = wider pitch excursions.</span>
+      </div>
+      <div class="voice-dim-card">
+        <span class="voice-dim-card__icon">🗺️</span>
+        <span class="voice-dim-card__name">Accent</span>
+        <span class="voice-dim-card__range">"British RP" "American Southern" "neutral"</span>
+        <span class="voice-dim-card__desc">Phoneme pronunciation palette. Best results with well-documented accent labels.</span>
+      </div>
+    </div>
+
+    <!-- Prompt Engineering for Voice -->
+    <h3 style="margin-top:28px">Prompt Engineering — Voice Instruction Recipes</h3>
+    <p style="color:var(--muted);font-size:0.72rem;margin-bottom:14px">Good voice instructions follow: <strong>character + texture + pace + weight + optional accent</strong>. Vagueness produces generic voices. Specificity across at least 3 dimensions yields distinctive results.</p>
+
+    <div class="voice-instruction-card">
+      <div class="voice-instruction-card__label">✅ Strong Instruction — Documentary Narrator</div>
+      <div class="voice-instruction-card__instruction">"Deep, warm, authoritative male voice, measured pace, rich low end, crisp articulation, slight gravel for gravitas"</div>
+      <div class="voice-instruction-card__result">Result: Morgan Freeman-esque · strong low-mids · authoritative presence</div>
+    </div>
+    <div class="voice-instruction-card">
+      <div class="voice-instruction-card__label">✅ Strong Instruction — Energetic Host</div>
+      <div class="voice-instruction-card__instruction">"Bright, energetic, warm female voice, fast pace, animated expression, clear crisp consonants, youthful timbre"</div>
+      <div class="voice-instruction-card__result">Result: YouTube host style · forward mids · dynamic prosody</div>
+    </div>
+    <div class="voice-instruction-card">
+      <div class="voice-instruction-card__label">✅ Strong Instruction — Character Voice</div>
+      <div class="voice-instruction-card__instruction">"Gravelly, rough male voice, slow deliberate drawl, heavy weight, Western American accent, low pitch"</div>
+      <div class="voice-instruction-card__result">Result: Cowboy/gunslinger · high aspiration noise · deliberate cadence</div>
+    </div>
+    <div class="voice-instruction-card">
+      <div class="voice-instruction-card__label">✅ Strong Instruction — Corporate / eLearning</div>
+      <div class="voice-instruction-card__instruction">"Smooth, professional, neutral female voice, medium pace, clear articulation, warm but not deep, British RP accent"</div>
+      <div class="voice-instruction-card__result">Result: Professional narration · balanced spectrum · polished</div>
+    </div>
+    <div class="voice-instruction-card">
+      <div class="voice-instruction-card__label">❌ Weak Instruction — What to Avoid</div>
+      <div class="voice-instruction-card__instruction">"nice voice" or "sound good"</div>
+      <div class="voice-instruction-card__result">Result: Generic, undefined voice. Too few dimensions — model defaults to a bland neutral profile.</div>
+    </div>
+
+    <!-- Voice Design IPC Contract -->
+    <h3 style="margin-top:28px">generate.voice — Full IPC Contract</h3>
+    <div class="code-block">
+<pre>// Request — agent designs a voice and optionally generates speech
+{
+  "method": "generate.voice",
+  "params": {
+    "voice_instruction": "Deep, warm, authoritative documentary narrator, measured pace, crisp articulation",
+    "text":              "The Amazon rainforest spans 5.5 million square kilometers.",
+    "language":          "English",
+    "quality":           32,
+    "output_dir":        null,
+    "save_voice_profile": true,
+    "profile_name":      "Documentary Narrator"
+  }
+}
+
+// Response — success with speech output
+{
+  "generated":          true,
+  "asset_id":           "v8a2c1e3…",
+  "output_path":        "/tmp/rook_voice_abc123.wav",
+  "duration_seconds":   14.2,
+  "sample_rate":        24000,
+  "voice_profile_id":   "vp_doc_narrator_01",
+  "voice_dimensions": {
+    "pitch":           "low",
+    "texture":         "warm",
+    "pace":            "measured",
+    "timbre":          "rich"
+  }
+}
+
+// Response — voice profile only (no text)
+{
+  "generated":          true,
+  "asset_id":           null,
+  "voice_profile_id":   "vp_doc_narrator_01",
+  "voice_dimensions": {
+    "pitch":           "low",
+    "texture":         "warm",
+    "pace":            "measured",
+    "timbre":          "rich"
+  },
+  "profile_saved":      true
+}
+
+// Response — failure
+{
+  "generated":          false,
+  "error":              "Voice instruction too vague",
+  "error_detail":       "Instruction must describe at least 2 dimensions. Received: 'nice voice'. Try: pitch, pace, texture, or timbre descriptors."
+}</pre>
+    </div>
+
+    <!-- Reuse voice profiles for narration -->
+    <h3 style="margin-top:24px">Voice Profile Reuse — generate.narration with Designed Voice</h3>
+    <p style="color:var(--muted);font-size:0.72rem;margin-bottom:12px">
+      Once a voice profile is saved, <code>generate.narration</code> can reference it directly. The agent designs voices once, then reuses them across an entire project — all narration in one script uses the same designed voice.
+    </p>
+    <div class="code-block">
+<pre>// generate.narration with a saved voice profile
+{
+  "method": "generate.narration",
+  "params": {
+    "text":              "Chapter 2: The discovery of penicillin revolutionized modern medicine.",
+    "language":          "English",
+    "quality":           32,
+    "voice_profile_id":  "vp_doc_narrator_01"
+  }
+}</pre>
+    </div>
+
+    <!-- CLI mapping -->
+    <h3 style="margin-top:24px">CLI Mapping — Voice Design Flag</h3>
+    <p style="color:var(--muted);font-size:0.72rem;margin-bottom:8px">
+      The <code>--voice-instruction</code> flag is the only new CLI parameter needed. It reuses the existing MOSS-TTS decoder pipeline, swapping the voice conditioning source from reference-audio to instruction-encoded.
+    </p>
+    <div class="code-block">
+<pre># Voice Design + Speech (new flag)
+python venv/bin/python src/cli.py \
+  --text "Welcome to the documentary series." \
+  --voice-instruction "Deep, warm, authoritative narrator, measured pace" \
+  --quality 32 --language English \
+  --save-voice-profile "Documentary Narrator" \
+  --output /tmp/designed_voice.wav
+
+# Voice Profile Only (no speech output)
+python venv/bin/python src/cli.py \
+  --voice-instruction "Deep, warm, authoritative narrator, measured pace" \
+  --save-voice-profile "Documentary Narrator" \
+  --profile-only
+
+# Reuse saved profile for narration
+python venv/bin/python src/cli.py \
+  --text "Chapter 2 narration text..." \
+  --voice-profile "Documentary Narrator" \
+  --quality 32 --output /tmp/ch2_narration.wav</pre>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- VOICE CLONING — DEEP DIVE                               -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <section>
+    <div class="section-header">
+      <span class="section-header__icon">🎤</span>
+      <h2>Voice Cloning — Reference Audio Deep Dive</h2>
+      <span class="section-header__badge">WIP · This Sprint</span>
+    </div>
+
+    <div class="wan-hero-stat">
+      <span class="wan-hero-stat__icon">🧬</span>
+      <div class="wan-hero-stat__content">
+        <h3>MOSS-TTS Clone Mode · 3–10s Reference → Voice Identity · Same GPU as TTS</h3>
+        <p>Voice cloning extracts speaker identity from a short reference audio clip and conditions MOSS-TTS to speak any text in that voice. The CLI already supports <code>--mode clone --reference-audio</code> — it just needs IPC passthrough to the agent. Cloning quality depends heavily on reference audio quality, length, and how well it captures vocal range.</p>
+      </div>
+    </div>
+
+    <!-- Clone Quality Tiers -->
+    <h3>Clone Fidelity Tiers — Reference Audio Length vs Quality</h3>
+    <p style="color:var(--muted);font-size:0.72rem;margin-bottom:14px">Longer, cleaner reference audio produces more accurate voice clones. The sweet spot is 5–8 seconds of clean, representative speech.</p>
+    <div class="clone-tier-grid">
+      <div class="clone-tier-card">
+        <div class="clone-tier-card__tier">Tier A</div>
+        <div class="clone-tier-card__ref">8–10s · Studio Quality</div>
+        <div class="clone-tier-card__quality clone-tier-card__quality--high">●●●●● Indistinguishable</div>
+        <div style="font:0.5rem var(--font-mono);color:var(--faint);margin-top:4px">Handles emotion, range, identity perfectly</div>
+      </div>
+      <div class="clone-tier-card">
+        <div class="clone-tier-card__tier">Tier B</div>
+        <div class="clone-tier-card__ref">5–7s · Clean Speech</div>
+        <div class="clone-tier-card__quality clone-tier-card__quality--high">●●●●○ Very Good</div>
+        <div style="font:0.5rem var(--font-mono);color:var(--faint);margin-top:4px">Strong identity match, slight prosody drift</div>
+      </div>
+      <div class="clone-tier-card">
+        <div class="clone-tier-card__tier">Tier C</div>
+        <div class="clone-tier-card__ref">3–4s · Acceptable</div>
+        <div class="clone-tier-card__quality clone-tier-card__quality--med">●●●○○ Recognizable</div>
+        <div style="font:0.5rem var(--font-mono);color:var(--faint);margin-top:4px">Identity present but tone may sound generic</div>
+      </div>
+      <div class="clone-tier-card">
+        <div class="clone-tier-card__tier">Tier D</div>
+        <div class="clone-tier-card__ref">&lt;3s · Insufficient</div>
+        <div class="clone-tier-card__quality clone-tier-card__quality--low">●●○○○ Poor Match</div>
+        <div style="font:0.5rem var(--font-mono);color:var(--faint);margin-top:4px">Unreliable — model defaults to nearest training voice</div>
+      </div>
+    </div>
+
+    <!-- Reference Audio Requirements -->
+    <h3 style="margin-top:24px">Reference Audio Requirements</h3>
+    <div class="table-wrap" style="margin-bottom:20px">
+      <table>
+        <thead><tr><th>Parameter</th><th>Minimum</th><th>Recommended</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Duration</strong></td><td>3 seconds</td><td>5–10 seconds</td><td>Below 3s: clone quality degrades rapidly</td></tr>
+          <tr><td><strong>Sample Rate</strong></td><td>16 kHz</td><td>24 kHz</td><td>Matches MOSS-TTS native rate for best results</td></tr>
+          <tr><td><strong>Bit Depth</strong></td><td>16-bit</td><td>24-bit</td><td>Higher depth preserves subtle timbral cues</td></tr>
+          <tr><td><strong>Background Noise</strong></td><td>&lt; -30 dB</td><td>&lt; -50 dB</td><td>Noise gets encoded into the voice profile</td></tr>
+          <tr><td><strong>Reverb</strong></td><td>—</td><td>None / Dry</td><td>Room reverb contaminates the spectral fingerprint</td></tr>
+          <tr><td><strong>Content</strong></td><td>Any speech</td><td>Varied phones + natural prosody</td><td>Monotone reading → monotone clone. Expressive sample → expressive clone.</td></tr>
+          <tr><td><strong>Multiple Speakers</strong></td><td>—</td><td>Single speaker only</td><td>Clone mode extracts one identity. Multi-speaker audio will blend unpredictably.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- IPC Contract for Cloning -->
+    <h3 style="margin-top:24px">generate.narration (clone mode) — Full IPC Contract</h3>
+    <p style="color:var(--muted);font-size:0.72rem;margin-bottom:12px">Voice cloning reuses the <code>generate.narration</code> method with additional clone parameters. The agent can pass a reference audio asset from the gallery or a raw file path.</p>
+    <div class="code-block">
+<pre>// Request — clone a voice and generate speech
+{
+  "method": "generate.narration",
+  "params": {
+    "text":             "This narration uses a cloned voice.",
+    "language":         "English",
+    "quality":          32,
+    "mode":             "clone",
+    "reference_audio":  "gallery://asset/c7f3a1b2",  // or "/tmp/bob_reference.wav"
+    "save_clone_profile": true,
+    "clone_profile_name": "Bob's Voice"
+  }
+}
+
+// Response
+{
+  "generated":           true,
+  "asset_id":            "n9e2f1a4…",
+  "output_path":         "/tmp/rook_narration_clone_abc.wav",
+  "duration_seconds":    8.3,
+  "sample_rate":         24000,
+  "clone_profile_id":    "cp_bob_voice_01",
+  "clone_quality_score": 0.92,
+  "reference_duration":  6.5,
+  "mode":                "clone"
+}
+
+// Response — clone profile saved (no speech)
+{
+  "generated":           true,
+  "asset_id":            null,
+  "clone_profile_id":    "cp_bob_voice_01",
+  "clone_quality_score": 0.92,
+  "reference_duration":  6.5,
+  "profile_saved":       true
+}</pre>
+    </div>
+
+    <!-- Clone Profile Reuse -->
+    <h3 style="margin-top:24px">Clone Profile Reuse vs Voice Design — When to Use Which</h3>
+    <div class="table-wrap" style="margin-bottom:16px">
+      <table>
+        <thead><tr><th>Scenario</th><th>Use Voice Design</th><th>Use Voice Cloning</th><th>Rationale</th></tr></thead>
+        <tbody>
+          <tr><td>Need a generic narrator</td><td>✅ Best</td><td>—</td><td>Design from description — no reference needed</td></tr>
+          <tr><td>Match an existing speaker</td><td>—</td><td>✅ Only option</td><td>Cloning captures real identity from reference</td></tr>
+          <tr><td>Creative character voice</td><td>✅ Best</td><td>🟡 If sample exists</td><td>Design can push beyond real voices</td></tr>
+          <tr><td>Replace ADR/dubbing</td><td>—</td><td>✅ Only option</td><td>Must match original actor's voice</td></tr>
+          <tr><td>Consistent project narrator</td><td>✅ Best</td><td>🟡 Works</td><td>Design + save profile = consistent across sessions</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- VOICE LIBRARY — ARCHITECTURE                            -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <section>
+    <div class="section-header">
+      <span class="section-header__icon">📚</span>
+      <h2>Voice Library — Reference Audio Store &amp; Profile Management</h2>
+      <span class="section-header__badge">WIP · This Sprint</span>
+    </div>
+
+    <div class="wan-hero-stat">
+      <span class="wan-hero-stat__icon">🗂️</span>
+      <div class="wan-hero-stat__content">
+        <h3>Gallery Annotations + Voice Profile Registry · Cross-Project Reuse</h3>
+        <p>The Voice Library is two things: (1) annotated gallery assets storing raw reference audio with voice metadata, and (2) a profile registry mapping saved voice/clone profiles to their conditioning parameters. Both persist across projects so the agent can reuse voices without re-cloning or re-designing.</p>
+      </div>
+    </div>
+
+    <!-- Architecture -->
+    <h3>Voice Library Data Flow</h3>
+    <div class="library-arch-row">
+      <div class="library-arch-block">
+        <span class="library-arch-block__icon">📦</span>
+        <span class="library-arch-block__name">Gallery Asset</span>
+        <span class="library-arch-block__detail">Reference WAV/FLAC</span>
+      </div>
+      <span class="library-arch-arrow">→</span>
+      <div class="library-arch-block">
+        <span class="library-arch-block__icon">🏷️</span>
+        <span class="library-arch-block__name">Annotate</span>
+        <span class="library-arch-block__detail">kind:voice_ref</span>
+      </div>
+      <span class="library-arch-arrow">→</span>
+      <div class="library-arch-block">
+        <span class="library-arch-block__icon">🗄️</span>
+        <span class="library-arch-block__name">Query by Tag</span>
+        <span class="library-arch-block__detail">voice:narrator_bob</span>
+      </div>
+      <span class="library-arch-arrow">→</span>
+      <div class="library-arch-block">
+        <span class="library-arch-block__icon">🔁</span>
+        <span class="library-arch-block__name">Pass to TTS</span>
+        <span class="library-arch-block__detail">--reference-audio</span>
+      </div>
+    </div>
+
+    <div class="code-block" style="margin-top:20px">
+<pre>// Step 1: Import reference audio to gallery
+{
+  "method": "engine.import_media",
+  "params": { "path": "/tmp/bob_reference.wav" }
+}
+→ { "asset_id": "c7f3a1b2…" }
+
+// Step 2: Annotate as voice reference
+{
+  "method": "gallery.annotate",
+  "params": {
+    "asset_id":  "c7f3a1b2…",
+    "kind":      "voice_ref",
+    "name":      "Narrator Bob",
+    "tags":      ["narration", "male", "warm", "documentary"],
+    "notes":     "5s clean speech, studio mic, -48dB noise floor"
+  }
+}
+
+// Step 3: Query voice library
+{
+  "method": "gallery.query",
+  "params": {
+    "kind": "voice_ref",
+    "tags": ["narration", "male", "warm"]
+  }
+}
+→ { "results": [{ "asset_id": "c7f3a1b2…", "name": "Narrator Bob", … }, …] }
+
+// Step 4: Use in narration (clone mode)
+{
+  "method": "generate.narration",
+  "params": {
+    "text": "Welcome to the documentary.",
+    "mode": "clone",
+    "reference_audio": "gallery://asset/c7f3a1b2"
+  }
+}</pre>
+    </div>
+
+    <!-- Profile Registry -->
+    <h3 style="margin-top:24px">Voice Profile Registry — Saved Profiles</h3>
+    <p style="color:var(--muted);font-size:0.72rem;margin-bottom:12px">
+      Both designed voices and cloned voices can be saved to a profile registry. Profiles are JSON files stored in the Mosslanding venv's <code>profiles/</code> directory and persist across Rook sessions.
+    </p>
+    <div class="code-block">
+<pre># Profile registry on disk (~/.mosslanding/profiles/)
+Documentary Narrator.json:
+{
+  "profile_id":   "vp_doc_narrator_01",
+  "profile_type": "designed",
+  "created":      "2026-06-12T14:30:00Z",
+  "instruction":  "Deep, warm, authoritative documentary narrator, measured pace, crisp articulation",
+  "voice_embedding_sha256": "e3b0c442…",  // → cached conditioning vector
+  "usage_count":  47,
+  "projects":     ["wildlife_doc_v3", "corporate_training_q2"]
+}
+
+Bob's Voice.json:
+{
+  "profile_id":       "cp_bob_voice_01",
+  "profile_type":     "cloned",
+  "created":          "2026-06-10T09:15:00Z",
+  "reference_source": "gallery://asset/c7f3a1b2",
+  "reference_duration": 6.5,
+  "clone_quality_score": 0.92,
+  "voice_embedding_sha256": "a1b2c3…",
+  "usage_count":      12,
+  "projects":         ["podcast_ep12"]
+}</pre>
+    </div>
+
+    <!-- IPC methods for profiles -->
+    <div class="health-grid" style="margin-top:20px">
+      <div class="health-card">
+        <div class="health-card__method">voice.list_profiles</div>
+        <div class="health-card__desc">List all saved voice profiles (designed + cloned) with metadata: type, creation date, usage count, projects.</div>
+        <div class="health-card__returns">Returns: [{ profile_id, name, type, usage_count, created }]</div>
+      </div>
+      <div class="health-card">
+        <div class="health-card__method">voice.delete_profile</div>
+        <div class="health-card__desc">Remove a saved voice profile by ID. Does not delete gallery reference audio assets.</div>
+        <div class="health-card__returns">Returns: { deleted: true, profile_id }</div>
+      </div>
+      <div class="health-card">
+        <div class="health-card__method">voice.export_profile</div>
+        <div class="health-card__desc">Export voice profile JSON + cached embedding to a portable archive for sharing between Rook instances.</div>
+        <div class="health-card__returns">Returns: { exported: true, archive_path }</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- MOSSLANDING STATUS / PRELOAD — HEALTH CHECK IPC          -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <section>
+    <div class="section-header">
+      <span class="section-header__icon">💓</span>
+      <h2>Mosslanding Health Check &amp; Preload — Generator Readiness IPC</h2>
+      <span class="section-header__badge">WIP · This Sprint</span>
+    </div>
+
+    <div class="wan-hero-stat">
+      <span class="wan-hero-stat__icon">🩺</span>
+      <div class="wan-hero-stat__content">
+        <h3>mosslanding.status · mosslanding.preload · mosslanding.unload</h3>
+        <p>Before the agent can generate media, it needs to know the generator is ready. These three IPC methods provide health-check, model preloading, and resource cleanup — letting the agent verify GPU availability, model state, and Python environment health before committing to a generation call that might fail after 30 seconds of warmup.</p>
+      </div>
+    </div>
+
+    <!-- Status method -->
+    <h3>mosslanding.status — Generator Health Check</h3>
+    <p style="color:var(--muted);font-size:0.72rem;margin-bottom:12px">
+      The status method probes the Mosslanding CLI subprocess to verify: Python venv exists, CLI script is reachable, CUDA/GPU is available, and the MOSS-TTS model loads successfully. This is a lightweight call — it loads the model config but not the full weights.
+    </p>
+    <div class="code-block">
+<pre>// Request
+{ "method": "mosslanding.status" }
+
+// Response — healthy
+{
+  "status":           "ready",
+  "python_version":   "3.11.8",
+  "venv_path":        "/home/xirtus/Projects/Mosslanding/venv",
+  "cli_path":         "/home/xirtus/Projects/Mosslanding/src/cli.py",
+  "gpu": {
+    "available":      true,
+    "name":           "NVIDIA GeForce RTX 4090",
+    "vram_total_gb":  24.0,
+    "vram_free_gb":   20.1,
+    "cuda_version":   "12.4"
+  },
+  "model": {
+    "loaded":         false,
+    "name":           "MOSS-TTS v1.5",
+    "config_valid":   true
+  },
+  "capabilities": [
+    "tts",
+    "voice_design",
+    "voice_cloning",
+    "voice_continuation"
+  ]
+}
+
+// Response — degraded (no GPU)
+{
+  "status":           "degraded",
+  "gpu":              { "available": false },
+  "model":            { "loaded": false, "config_valid": true },
+  "warning":          "CPU-only mode — generation 10–30× slower",
+  "capabilities":     ["tts"]
+}
+
+// Response — unavailable
+{
+  "status":           "unavailable",
+  "error":            "Python venv not found at /home/xirtus/Projects/Mosslanding/venv",
+  "fix_hint":         "Run: cd /home/xirtus/Projects/Mosslanding && python -m venv venv && venv/bin/pip install -r requirements.txt"
+}</pre>
+    </div>
+
+    <!-- Preload method -->
+    <h3 style="margin-top:24px">mosslanding.preload — Warm the Model</h3>
+    <p style="color:var(--muted);font-size:0.72rem;margin-bottom:12px">
+      Loading the full MOSS-TTS model takes 3–8 seconds (depending on disk speed). The agent should call <code>mosslanding.preload</code> at session start to warm the model before any <code>generate.*</code> call. The preload process stays resident via a long-lived subprocess that accepts subsequent generation requests over stdin/stdout.
+    </p>
+    <div class="code-block">
+<pre>// Request — preload with quality tier
+{
+  "method": "mosslanding.preload",
+  "params": {
+    "quality": 32,
+    "device":  "cuda"
+  }
+}
+
+// Response — model loaded and ready
+{
+  "status":             "loaded",
+  "model":              "MOSS-TTS v1.5",
+  "quality_tier":       32,
+  "vram_used_gb":       4.1,
+  "vram_remaining_gb":  16.0,
+  "load_time_seconds":  4.3,
+  "warm":               true,
+  "languages_available": 31
+}
+
+// Response — OOM, try lower quality
+{
+  "status":             "failed",
+  "error":              "VRAM insufficient for quality tier 32",
+  "vram_required_gb":   4.2,
+  "vram_available_gb":  3.1,
+  "suggestion":         "Try quality tier 16 (requires 3.0 GB)"
+}
+
+// The agent can then retry:
+{ "method": "mosslanding.preload", "params": { "quality": 16 } }</pre>
+    </div>
+
+    <!-- Unload method -->
+    <h3 style="margin-top:24px">mosslanding.unload — Free GPU Memory</h3>
+    <p style="color:var(--muted);font-size:0.72rem;margin-bottom:12px">
+      When the agent knows video generation is next (which needs 24 GB), it can unload the TTS model to free VRAM. Mosslanding's subprocess exits cleanly, and the GPU memory is released back to the system.
+    </p>
+    <div class="code-block">
+<pre>// Request
+{ "method": "mosslanding.unload" }
+
+// Response
+{
+  "status":           "unloaded",
+  "vram_freed_gb":    4.1,
+  "vram_free_now_gb": 20.2
+}</pre>
+    </div>
+
+    <!-- Agent Decision Flow -->
+    <h3 style="margin-top:28px">Agent Workflow — Session Startup Sequence</h3>
+    <div class="agent-pipeline" id="healthPipeline">
+      <div class="agent-step" data-step="1">
+        <div class="agent-step__circle">1</div>
+        <div class="agent-step__label">Check Status</div>
+        <div class="agent-step__sublabel">mosslanding.status</div>
+        <div class="agent-step__tooltip">Verify Python venv, GPU, and model config exist</div>
+      </div>
+      <div class="agent-arrow">→</div>
+      <div class="agent-step" data-step="2">
+        <div class="agent-step__circle">2</div>
+        <div class="agent-step__label">Preload Model</div>
+        <div class="agent-step__sublabel">mosslanding.preload</div>
+        <div class="agent-step__tooltip">Load MOSS-TTS weights into GPU (3–8s)</div>
+      </div>
+      <div class="agent-arrow">→</div>
+      <div class="agent-step" data-step="3">
+        <div class="agent-step__circle">3</div>
+        <div class="agent-step__label">Generate Media</div>
+        <div class="agent-step__sublabel">generate.narration</div>
+        <div class="agent-step__tooltip">Multiple generate calls, model stays warm</div>
+      </div>
+      <div class="agent-arrow">→</div>
+      <div class="agent-step" data-step="4">
+        <div class="agent-step__circle">4</div>
+        <div class="agent-step__label">Unload if Needed</div>
+        <div class="agent-step__sublabel">mosslanding.unload</div>
+        <div class="agent-step__tooltip">Free VRAM for video generation</div>
+      </div>
+    </div>
+
+    <!-- Status dashboard card -->
+    <h3 style="margin-top:28px">Generator Status Methods — All Generators</h3>
+    <p style="color:var(--muted);font-size:0.72rem;margin-bottom:12px">
+      Every generator follows the same status/preload/unload pattern. The table below shows the full matrix:
+    </p>
+    <div class="table-wrap" style="margin-bottom:16px">
+      <table>
+        <thead><tr><th>Generator</th><th>Status Method</th><th>Preload Method</th><th>Unload Method</th><th>VRAM (preload)</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Mosslanding (TTS)</strong></td><td><code>mosslanding.status</code></td><td><code>mosslanding.preload</code></td><td><code>mosslanding.unload</code></td><td>4.2 GB</td><td><span style="color:var(--green)">Live</span></td></tr>
+          <tr><td><strong>Mosslanding (Voice)</strong></td><td colspan="2">Shares Mosslanding status/preload</td><td><code>mosslanding.unload</code></td><td>+1.2 GB</td><td><span style="color:var(--amber)">WIP</span></td></tr>
+          <tr><td><strong>Wan 2.2 (Video)</strong></td><td><code>wan.status</code></td><td><code>wan.preload</code></td><td><code>wan.unload</code></td><td>24 GB</td><td><span style="color:var(--blue)">Next Sprint</span></td></tr>
+          <tr><td><strong>MusicGen (Music)</strong></td><td><code>musicgen.status</code></td><td><code>musicgen.preload</code></td><td><code>musicgen.unload</code></td><td>14 GB</td><td><span style="color:var(--faint)">Deferred</span></td></tr>
+          <tr><td><strong>AudioLDM 2 (SFX)</strong></td><td><code>audioldm.status</code></td><td><code>audioldm.preload</code></td><td><code>audioldm.unload</code></td><td>4 GB</td><td><span style="color:var(--faint)">Deferred</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pattern generalization -->
+    <h3 style="margin-top:20px">Pattern Generalization — IPC Status Contract</h3>
+    <p style="color:var(--muted);font-size:0.72rem;margin-bottom:8px">
+      Every generator status response follows the same schema. The agent can treat all generators uniformly — probe status, preload one at a time (VRAM budget), generate, unload to make room.
+    </p>
+    <div class="code-block">
+<pre>// Universal generator status schema
+{
+  "status":            "ready" | "degraded" | "unavailable" | "loaded",
+  "generator":         "mosslanding" | "wan" | "musicgen" | "audioldm",
+  "gpu":               { "available": bool, "name": str, "vram_total_gb": f32, "vram_free_gb": f32 },
+  "model":             { "loaded": bool, "name": str },
+  "capabilities":      [str],
+  "vram_used_gb":      f32 | null,
+  "warning":           str | null,
+  "error":             str | null
+}</pre>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- MUSIC GENERATION — DEEP DIVE                             -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <section>
+    <div class="section-header">
+      <span class="section-header__icon">🎵</span>
+      <h2>Music Generation — Text-to-Music Deep Dive</h2>
+      <span class="section-header__badge">Next Sprint</span>
+    </div>
+
+    <div class="wan-hero-stat">
+      <span class="wan-hero-stat__icon">🎼</span>
+      <div class="wan-hero-stat__content">
+        <h3>MusicGen (Meta) + Stable Audio (Stability AI) · Text + Melody → Audio · 12–16 GB VRAM</h3>
+        <p>Music generation in Rook serves two roles: <strong>background scores</strong> that the agent composes to fit scene mood and duration, and <strong>stingers</strong> for transitions and emphasis. The primary model is Meta's MusicGen Small/Medium/Large family, with Stable Audio as an alternative. Both follow the same CLI subprocess pattern — text prompt in, WAV/MP3 out, <code>engine.import_media()</code> to timeline.</p>
+      </div>
+    </div>
+
+    <!-- MusicGen Architecture -->
+    <h3>MusicGen Architecture — How Text Becomes Music</h3>
+    <div class="wan-arch-row">
+      <div class="wan-arch-block">
+        <span class="wan-arch-block__icon">📝</span>
+        <span class="wan-arch-block__name">Text Prompt</span>
+        <span class="wan-arch-block__detail">T5 Text Encoder</span>
+      </div>
+      <span class="wan-arch-arrow">→</span>
+      <div class="wan-arch-block">
+        <span class="wan-arch-block__icon">🎹</span>
+        <span class="wan-arch-block__name">Optional Melody</span>
+        <span class="wan-arch-block__detail">WAV/MP3 conditioning</span>
+      </div>
+      <span class="wan-arch-arrow">→</span>
+      <div class="wan-arch-block">
+        <span class="wan-arch-block__icon">⚡</span>
+        <span class="wan-arch-block__name">MusicGen Decoder</span>
+        <span class="wan-arch-block__detail">300M / 1.5B / 3.3B params</span>
+      </div>
+      <span class="wan-arch-arrow">→</span>
+      <div class="wan-arch-block">
+        <span class="wan-arch-block__icon">🔊</span>
+        <span class="wan-arch-block__name">EnCodec Decoder</span>
+        <span class="wan-arch-block__detail">32 kHz · stereo</span>
+      </div>
+      <span class="wan-arch-arrow">→</span>
+      <div class="wan-arch-block">
+        <span class="wan-arch-block__icon">🎵</span>
+        <span class="wan-arch-block__name">WAV Output</span>
+        <span class="wan-arch-block__detail">32 kHz · stereo</span>
+      </div>
+    </div>
+    <p style="color:var(--faint);font-size:0.62rem;text-align:center;margin-top:8px">
+      MusicGen is an autoregressive transformer that predicts EnCodec audio tokens conditioned on T5 text embeddings. Unlike diffusion models, it generates tokens sequentially with KV-caching — faster per-token but requires more tokens for long sequences. The melody conditioning mode accepts a WAV file and extracts chromagram features to guide pitch and rhythm while letting the text prompt control instrumentation and mood.
+    </p>
+
+    <!-- Model Sizes -->
+    <h3 style="margin-top:28px">MusicGen Model Family — Size vs Quality vs VRAM</h3>
+    <div class="chart-card chart-card--media">
+      <div class="chart-card__title">MusicGen Variants Comparison</div>
+      <div class="chart-card__desc">Three model sizes. Medium (1.5B) is the sweet spot for Rook — fits in 16 GB consumer GPUs.</div>
+      <div class="chart-card__body">
+        <table class="charts-css bar multiple show-labels show-primary-axis show-data-axes" style="height:160px">
+          <caption>VRAM (GB) vs Quality (1–10)</caption>
+          <thead>
+            <tr><th scope="col">Variant</th><th scope="col">VRAM</th><th scope="col">Quality</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Small (300M)</th><td style="--size:calc(6/16)"><span class="data">6 GB</span></td><td style="--size:calc(5/10)"><span class="data">5.0</span></td></tr>
+            <tr><th scope="row">Medium (1.5B)</th><td style="--size:calc(12/16)"><span class="data">12 GB</span></td><td style="--size:calc(7.5/10)"><span class="data">7.5</span></td></tr>
+            <tr><th scope="row">Large (3.3B)</th><td style="--size:calc(16/16)"><span class="data">16 GB</span></td><td style="--size:calc(9/10)"><span class="data">9.0</span></td></tr>
+            <tr><th scope="row">Stable Audio</th><td style="--size:calc(14/16)"><span class="data">14 GB</span></td><td style="--size:calc(8/10)"><span class="data">8.0</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Genre Quick-Reference -->
+    <h3 style="margin-top:28px">Genre Quick-Reference — Prompt Templates</h3>
+    <p style="color:var(--muted);font-size:0.72rem;margin-bottom:14px">MusicGen responds to <strong>genre + mood + instrumentation + tempo</strong>. The agent can compose prompts by selecting from these dimensions based on scene analysis.</p>
+    <div class="music-genre-grid">
+      <div class="music-genre-chip">
+        <span class="music-genre-chip__icon">🎻</span>
+        <span class="music-genre-chip__name">Cinematic</span>
+        <span class="music-genre-chip__bpm">60–90 BPM</span>
+      </div>
+      <div class="music-genre-chip">
+        <span class="music-genre-chip__icon">🎹</span>
+        <span class="music-genre-chip__name">Ambient</span>
+        <span class="music-genre-chip__bpm">40–70 BPM</span>
+      </div>
+      <div class="music-genre-chip">
+        <span class="music-genre-chip__icon">🥁</span>
+        <span class="music-genre-chip__name">Epic Trailer</span>
+        <span class="music-genre-chip__bpm">100–140 BPM</span>
+      </div>
+      <div class="music-genre-chip">
+        <span class="music-genre-chip__icon">🎺</span>
+        <span class="music-genre-chip__name">Jazz</span>
+        <span class="music-genre-chip__bpm">80–160 BPM</span>
+      </div>
+      <div class="music-genre-chip">
+        <span class="music-genre-chip__icon">🎸</span>
+        <span class="music-genre-chip__name">Rock</span>
+        <span class="music-genre-chip__bpm">100–160 BPM</span>
+      </div>
+      <div class="music-genre-chip">
+        <span class="music-genre-chip__icon">💻</span>
+        <span class="music-genre-chip__name">Electronic</span>
+        <span class="music-genre-chip__bpm">110–140 BPM</span>
+      </div>
+      <div class="music-genre-chip">
+        <span class="music-genre-chip__icon">🎭</span>
+        <span class="music-genre-chip__name">Suspense</span>
+        <span class="music-genre-chip__bpm">50–80 BPM</span>
+      </div>
+      <div class="music-genre-chip">
+        <span class="music-genre-chip__icon">😊</span>
+        <span class="music-genre-chip__name">Uplifting</span>
+        <span class="music-genre-chip__bpm">90–130 BPM</span>
+      </div>
+      <div class="music-genre-chip">
+        <span class="music-genre-chip__icon">🏛️</span>
+        <span class="music-genre-chip__name">Classical</span>
+        <span class="music-genre-chip__bpm">60–120 BPM</span>
+      </div>
+      <div class="music-genre-chip">
+        <span class="music-genre-chip__icon">🌊</span>
+        <span class="music-genre-chip__name">Lo-Fi</span>
+        <span class="music-genre-chip__bpm">70–90 BPM</span>
+      </div>
+    </div>
+
+    <!-- Prompt Engineering for Music -->
+    <h3 style="margin-top:28px">Prompt Engineering — Music Description Recipes</h3>
+    <p style="color:var(--muted);font-size:0.72rem;margin-bottom:14px">Music prompts work best as comma-separated descriptors: <strong>genre, mood, instruments, tempo, production style</strong>. Avoid prose — MusicGen's T5 encoder was trained on tag-style descriptions.</p>
+
+    <div class="prompt-card">
+      <div class="prompt-card__label">✅ Strong Prompt — Cinematic Background</div>
+      <div class="prompt-card__text">"cinematic orchestral, slow building strings, emotional, hopeful, soft piano, wide stereo, gentle crescendo, film score"</div>
+    </div>
+    <div class="prompt-card">
+      <div class="prompt-card__label">✅ Strong Prompt — Suspense Underscore</div>
+      <div class="prompt-card__text">"dark ambient, low drones, subtle tension, sparse percussion, minor key, slow evolution, atmospheric, unsettling but beautiful"</div>
+    </div>
+    <div class="prompt-card">
+      <div class="prompt-card__label">✅ Strong Prompt — Transition Stinger</div>
+      <div class="prompt-card__text">"orchestral hit, sudden impact, reverse cymbal, bass drop, dramatic pause, trailer sound design, 2 seconds"</div>
+    </div>
+    <div class="prompt-card">
+      <div class="prompt-card__label">✅ Strong Prompt — Melody-Conditioned</div>
+      <div class="prompt-card__text">"jazz quartet, walking bass, brushed drums, warm saxophone lead, late night club vibe, smooth"</div>
+      <div style="font:0.55rem var(--font-mono);color:var(--faint);margin-top:6px">+ melody conditioning: humming.wav (whistled melody → saxophone rendition)</div>
+    </div>
+    <div class="prompt-card">
+      <div class="prompt-card__label">❌ Weak Prompt — What to Avoid</div>
+      <div class="prompt-card__text">"music" or "background music"</div>
+      <div style="font:0.55rem var(--font-mono);color:var(--faint);margin-top:6px">MusicGen defaults to generic pop-rock. Always include genre + mood + at least one instrument descriptor.</div>
+    </div>
+
+    <!-- Inference Parameters -->
+    <h3 style="margin-top:28px">Inference Parameter Space</h3>
+    <p style="color:var(--muted);font-size:0.72rem;margin-bottom:12px">The CLI wrapper exposes all MusicGen generation parameters. The agent selects presets based on scene context.</p>
+    <table class="music-param-table">
+      <thead><tr><th>Parameter</th><th>Type / Range</th><th>Default</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr><td>prompt</td><td>string</td><td>— (required)</td><td>Comma-separated music description. Genre, mood, instruments, tempo, production style.</td></tr>
+        <tr><td>duration_s</td><td>float · 1.0–120.0</td><td>30.0</td><td>Target duration. Longer = more tokens = more VRAM and generation time. Max ~3 min on 16 GB.</td></tr>
+        <tr><td>model_size</td><td>enum</td><td>"medium"</td><td>small (300M, 6 GB), medium (1.5B, 12 GB), large (3.3B, 16 GB). Auto-selected by VRAM probe.</td></tr>
+        <tr><td>sample_rate</td><td>int</td><td>32000</td><td>MusicGen native rate. Can downsample to 24 kHz for TTS compatibility if needed.</td></tr>
+        <tr><td>temperature</td><td>float · 0.1–3.0</td><td>1.0</td><td>Sampling temperature. 0.5 = conservative/predictable, 1.5 = creative/unpredictable.</td></tr>
+        <tr><td>top_k</td><td>int · 0–500</td><td>250</td><td>Token sampling diversity. 0 = off (use all tokens). Lower = more predictable.</td></tr>
+        <tr><td>guidance_scale</td><td>float · 1.0–10.0</td><td>3.0</td><td>Classifier-free guidance. How strongly to follow the prompt. 1 = ignore prompt, 5 = strict adherence.</td></tr>
+        <tr><td>melody_path</td><td>path · optional</td><td>null</td><td>Reference WAV for melody conditioning. Chromagram extracted from audio guides pitch contour.</td></tr>
+        <tr><td>melody_strength</td><td>float · 0.0–1.0</td><td>0.8</td><td>How strongly to follow the melody. 0 = prompt only, 1 = strict melody adherence.</td></tr>
+        <tr><td>bpm</td><td>int · 40–200</td><td>null (auto)</td><td>Target tempo. Null = inferred from prompt. Useful when agent knows exact scene pacing.</td></tr>
+        <tr><td>key</td><td>string · optional</td><td>null (auto)</td><td>Musical key: "C", "Am", "F#m", etc. Useful for harmonic consistency across multiple cues.</td></tr>
+        <tr><td>seed</td><td>int</td><td>-1 (random)</td><td>Fixed seed for reproducible output. Same seed + same prompt = same music.</td></tr>
+        <tr><td>output_format</td><td>enum</td><td>"wav"</td><td>wav (32-bit float), mp3 (320 kbps), flac (lossless). WAV preferred for timeline import.</td></tr>
+      </tbody>
+    </table>
+
+    <!-- Duration vs VRAM tradeoff -->
+    <h3 style="margin-top:24px">Duration vs VRAM Tradeoff</h3>
+    <p style="color:var(--muted);font-size:0.72rem;margin-bottom:14px">MusicGen generates 50 tokens/second of audio. Longer tracks consume more GPU memory due to KV-cache growth. The agent should default to 30s segments and stitch them if longer music is needed.</p>
+    <div class="chart-card chart-card--media">
+      <div class="chart-card__title">Max Duration by GPU Tier (MusicGen Medium 1.5B)</div>
+      <div class="chart-card__desc">Larger VRAM → longer continuous tracks. Segments can be crossfaded for seamless extension.</div>
+      <div class="chart-card__body">
+        <table class="charts-css bar show-labels show-data-axes" style="height:180px">
+          <caption>Max Duration (seconds) by GPU</caption>
+          <thead><tr><th scope="col">GPU</th><th scope="col">Max Duration</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">RTX 3080 10 GB</th><td style="--size:calc(15/120)"><span class="data">15s</span></td></tr>
+            <tr><th scope="row">RTX 4070 12 GB</th><td style="--size:calc(30/120)"><span class="data">30s</span></td></tr>
+            <tr><th scope="row">RTX 4080 16 GB</th><td style="--size:calc(60/120)"><span class="data">60s</span></td></tr>
+            <tr><th scope="row">RTX 4090 24 GB</th><td style="--size:calc(90/120)"><span class="data">90s</span></td></tr>
+            <tr><th scope="row">A6000 48 GB</th><td style="--size:calc(1/1)"><span class="data">120s</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- MusicGen IPC Contract -->
+    <h3 style="margin-top:28px">generate.music — Full IPC Contract</h3>
+    <div class="code-block">
+<pre>// Request
+{
+  "method": "generate.music",
+  "params": {
+    "prompt":           "cinematic orchestral, slow building strings, emotional, hopeful, soft piano, wide stereo",
+    "duration_s":       30.0,
+    "model_size":       "medium",
+    "temperature":      1.0,
+    "top_k":            250,
+    "guidance_scale":   3.0,
+    "melody_path":      null,
+    "bpm":              null,
+    "key":              null,
+    "seed":             -1,
+    "output_format":    "wav"
+  }
+}
+
+// Response — success
+{
+  "generated":          true,
+  "model_used":         "musicgen-medium-1.5b",
+  "asset_id":           "m3f7a1c2…",
+  "output_path":        "/tmp/rook_music_abc123.wav",
+  "duration_seconds":   30.0,
+  "sample_rate":        32000,
+  "channels":           2,
+  "bpm_detected":       72,
+  "key_detected":       "D major",
+  "generation_time_s":  45.2,
+  "vram_peak_gb":       11.8,
+  "seed_used":          17389321
+}
+
+// Response — melody-conditioned
+{
+  "generated":          true,
+  "model_used":         "musicgen-medium-1.5b",
+  "melody_input":       "humming.wav",
+  "melody_strength":    0.8,
+  "asset_id":           "m4a2b9d1…",
+  "output_path":        "/tmp/rook_music_melody_xyz.wav",
+  "duration_seconds":   30.0,
+  "bpm_detected":       72,
+  "key_detected":       "D major"
+}
+
+// Response — failure (VRAM)
+{
+  "generated":          false,
+  "error":              "VRAM insufficient for MusicGen medium",
+  "error_detail":       "MusicGen medium requires 12 GB VRAM. Only 8 GB available on RTX 3070.",
+  "vram_available_gb":  8.0,
+  "vram_required_gb":   12.0,
+  "suggestion":         "Try model_size: 'small' (requires 6 GB) or close other GPU consumers."
+}</pre>
+    </div>
+
+    <!-- CLI Mapping -->
+    <h3 style="margin-top:24px">generate.music — CLI Wrapper Design</h3>
+    <p style="color:var(--muted);font-size:0.72rem;margin-bottom:14px">
+      The MusicGen CLI lives at <code>/home/xirtus/Projects/musicgen/src/cli.py</code>, following the same subprocess pattern. It detects VRAM and auto-selects model size.
+    </p>
+    <div class="code-block">
+<pre># Basic text-to-music
+python venv/bin/python src/cli.py \
+  --prompt "cinematic orchestral, slow building strings, hopeful" \
+  --duration 30 --model-size medium \
+  --output /tmp/rook_music_score.wav
+
+# Melody-conditioned generation (hum a tune → orchestral version)
+python venv/bin/python src/cli.py \
+  --prompt "jazz quartet, walking bass, warm saxophone lead" \
+  --melody /tmp/hummed_melody.wav --melody-strength 0.8 \
+  --duration 30 --output /tmp/rook_music_jazz.wav
+
+# With BPM and key lock (for multi-cue consistency)
+python venv/bin/python src/cli.py \
+  --prompt "ambient electronic, evolving pads, calm" \
+  --bpm 60 --key "D minor" --duration 45 \
+  --output /tmp/rook_music_ambient.wav
+
+# Auto-fallback (VRAM probe → best model)
+python venv/bin/python src/cli.py \
+  --prompt "uplifting pop rock, energetic drums, bright guitars" \
+  --auto-model --duration 30 \
+  --output /tmp/rook_music_pop.wav</pre>
+    </div>
+
+    <!-- MusicGen Status Methods -->
+    <h3 style="margin-top:24px">MusicGen Status Methods — Following the Universal Pattern</h3>
+    <div class="health-grid" style="margin-top:16px">
+      <div class="health-card">
+        <div class="health-card__method">musicgen.status</div>
+        <div class="health-card__desc">Probe Python venv, GPU, and MusicGen model availability. Returns model variants that can fit in current VRAM.</div>
+        <div class="health-card__returns">Returns: { status, gpu, model_variants_available: ["small", "medium"] }</div>
+      </div>
+      <div class="health-card">
+        <div class="health-card__method">musicgen.preload</div>
+        <div class="health-card__desc">Load MusicGen weights into GPU. Accepts model_size param. Unload TTS first if VRAM is tight.</div>
+        <div class="health-card__returns">Returns: { status: "loaded", model_size, vram_used_gb, load_time_seconds }</div>
+      </div>
+      <div class="health-card">
+        <div class="health-card__method">musicgen.unload</div>
+        <div class="health-card__desc">Free GPU memory. Agent should call before switching back to TTS or loading video generator.</div>
+        <div class="health-card__returns">Returns: { status: "unloaded", vram_freed_gb }</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Implementation Priority -->
+  <section>
+    <div class="section-header">
+      <span class="section-header__icon">📋</span>
+      <h2>Implementation Priority</h2>
+    </div>
+
+    <div class="chart-grid">
+      <div class="chart-card chart-card--media">
+        <div class="chart-card__title">Cumulative Implementation Effort</div>
+        <div class="chart-card__desc">Estimated person-days across implementation phases</div>
+        <div class="chart-card__body">
+          <table class="charts-css area show-labels show-primary-axis show-data-axes" style="height:180px">
+            <caption>Cumulative Effort (person-days)</caption>
+            <thead><tr><th scope="col">Phase</th><th scope="col">Days</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Voice IPC + Cloning</th><td style="--start:0;--size:calc(1.5/14)"><span class="data">1.5</span></td></tr>
+              <tr><th scope="row">Voice Design + Status</th><td style="--start:calc(1.5/14);--size:calc(1.5/14)"><span class="data">1.5</span></td></tr>
+              <tr><th scope="row">Video Generation</th><td style="--start:calc(3/14);--size:calc(4/14)"><span class="data">4.0</span></td></tr>
+              <tr><th scope="row">Voice Library</th><td style="--start:calc(7/14);--size:calc(1/14)"><span class="data">1.0</span></td></tr>
+              <tr><th scope="row">Music Generation</th><td style="--start:calc(8/14);--size:calc(4/14)"><span class="data">4.0</span></td></tr>
+              <tr><th scope="row">Sound FX</th><td style="--start:calc(12/14);--size:calc(2.5/14)"><span class="data">2.5</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="chart-card chart-card--media">
+        <div class="chart-card__title">Effort per Generator (person-days)</div>
+        <div class="chart-card__desc">Video and Music are the heaviest lifts</div>
+        <div class="chart-card__body">
+          <table class="charts-css column show-labels show-primary-axis show-data-axes" style="height:180px">
+            <caption>Effort Distribution</caption>
+            <thead><tr><th scope="col">Generator</th><th scope="col">Days</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Voice Cloning</th><td style="--size:calc(0.1/5)"><span class="data">0.1</span></td></tr>
+              <tr><th scope="row">Status/Preload</th><td style="--size:calc(0.2/5)"><span class="data">0.2</span></td></tr>
+              <tr><th scope="row">Voice Library</th><td style="--size:calc(1/5)"><span class="data">1.0</span></td></tr>
+              <tr><th scope="row">Voice Design</th><td style="--size:calc(1/5)"><span class="data">1.0</span></td></tr>
+              <tr><th scope="row">Sound FX</th><td style="--size:calc(2.5/5)"><span class="data">2.5</span></td></tr>
+              <tr><th scope="row">Video Gen</th><td style="--size:calc(4/5)"><span class="data">4.0</span></td></tr>
+              <tr><th scope="row">Music Gen</th><td style="--size:calc(4/5)"><span class="data">4.0</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <h3 style="margin-top:24px">Delivery Sequence</h3>
+    <div class="priority-timeline">
+      <div class="pt-entry pt-entry--now">
+        <div class="pt-entry__header">
+          <span class="pt-entry__phase pt-entry__phase--now">Now</span>
+          <span class="pt-entry__title">Mosslanding generate.voice — add --voice-instruction flag to CLI + IPC</span>
+          <span class="pt-entry__effort">1 day</span>
+        </div>
+        <div class="pt-entry__desc">Extend the existing CLI subprocess wrapper to pass --voice-instruction through the IPC handler.</div>
+      </div>
+      <div class="pt-entry pt-entry--now">
+        <div class="pt-entry__header">
+          <span class="pt-entry__phase pt-entry__phase--now">Now</span>
+          <span class="pt-entry__title">Voice cloning IPC passthrough — expose --mode clone --reference-audio</span>
+          <span class="pt-entry__effort">1 hour</span>
+        </div>
+        <div class="pt-entry__desc">Trivial IPC wrapper addition — all CLI flags already functional in Mosslanding.</div>
+      </div>
+      <div class="pt-entry pt-entry--now">
+        <div class="pt-entry__header">
+          <span class="pt-entry__phase pt-entry__phase--now">Now</span>
+          <span class="pt-entry__title">Mosslanding mosslanding.status / preload IPC methods</span>
+          <span class="pt-entry__effort">2 hours</span>
+        </div>
+        <div class="pt-entry__desc">Add health-check and model preload methods so agent can verify generator readiness.</div>
+      </div>
+      <div class="pt-entry pt-entry--sprint">
+        <div class="pt-entry__header">
+          <span class="pt-entry__phase pt-entry__phase--sprint">This sprint</span>
+          <span class="pt-entry__title">Wan 2.2 / CogVideoX CLI wrapper + generate.video IPC</span>
+          <span class="pt-entry__effort">3–4 days</span>
+        </div>
+        <div class="pt-entry__desc">Build Python CLI (same pattern as Mosslanding), wire IPC, test with real prompts.</div>
+      </div>
+      <div class="pt-entry pt-entry--sprint">
+        <div class="pt-entry__header">
+          <span class="pt-entry__phase pt-entry__phase--sprint">This sprint</span>
+          <span class="pt-entry__title">Voice Library — reference audio store via gallery annotations</span>
+          <span class="pt-entry__effort">1 day</span>
+        </div>
+        <div class="pt-entry__desc">Annotate gallery assets with voice metadata. Reuse across projects.</div>
+      </div>
+      <div class="pt-entry pt-entry--next">
+        <div class="pt-entry__header">
+          <span class="pt-entry__phase pt-entry__phase--next">Next</span>
+          <span class="pt-entry__title">generate.music — MusicGen / Stable Audio CLI + IPC</span>
+          <span class="pt-entry__effort">3–5 days</span>
+        </div>
+        <div class="pt-entry__desc">Text-to-music with BPM and key control. Background scores and stingers.</div>
+      </div>
+      <div class="pt-entry pt-entry--later">
+        <div class="pt-entry__header">
+          <span class="pt-entry__phase pt-entry__phase--later">Later</span>
+          <span class="pt-entry__title">generate.soundfx — AudioLDM 2 CLI + IPC</span>
+          <span class="pt-entry__effort">2–3 days</span>
+        </div>
+        <div class="pt-entry__desc">Foley, ambiance, room tone. Lightweight — shares Mosslanding Python environment.</div>
+      </div>
+      <div class="pt-entry pt-entry--later">
+        <div class="pt-entry__header">
+          <span class="pt-entry__phase pt-entry__phase--later">Future</span>
+          <span class="pt-entry__title">Evaluate CogVideoX / HunyuanVideo as primary video generator</span>
+          <span class="pt-entry__effort">Research</span>
+        </div>
+        <div class="pt-entry__desc">If Wan 2.2 VRAM proves prohibitive, switch to lighter alternative models.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Agent Workflow -->
+  <section>
+    <div class="section-header">
+      <span class="section-header__icon">🤖</span>
+      <h2>Agent Workflow — Generation in an Edit Session</h2>
+    </div>
+
+    <p style="color:var(--muted);font-size:14px;margin:8px 0 16px">
+      How the AI agent uses generation capabilities during a real editing session. Every step
+      goes through the IPC handler → CLI subprocess → import_media → timeline placement.
+    </p>
+
+    <div class="agent-pipeline" id="agentPipeline">
+      <div class="agent-step" data-step="1">
+        <div class="agent-step__circle">1</div>
+        <div class="agent-step__label">Identify Gap</div>
+        <div class="agent-step__sublabel">query.find_gaps</div>
+        <div class="agent-step__tooltip">Agent finds a 5-second empty space on the timeline</div>
+      </div>
+      <div class="agent-arrow">→</div>
+      <div class="agent-step" data-step="2">
+        <div class="agent-step__circle">2</div>
+        <div class="agent-step__label">Decide Content</div>
+        <div class="agent-step__sublabel">Semantic Search</div>
+        <div class="agent-step__tooltip">Analyzes surrounding clips, determines B-roll fits best</div>
+      </div>
+      <div class="agent-arrow">→</div>
+      <div class="agent-step" data-step="3">
+        <div class="agent-step__circle">3</div>
+        <div class="agent-step__label">Generate Media</div>
+        <div class="agent-step__sublabel">generate.video</div>
+        <div class="agent-step__tooltip">Calls generator with contextual prompt from adjacent clips</div>
+      </div>
+      <div class="agent-arrow">→</div>
+      <div class="agent-step" data-step="4">
+        <div class="agent-step__circle">4</div>
+        <div class="agent-step__label">Spawn CLI</div>
+        <div class="agent-step__sublabel">Python Subprocess</div>
+        <div class="agent-step__tooltip">Rook launches Python CLI, captures stdout JSON, imports output</div>
+      </div>
+      <div class="agent-arrow">→</div>
+      <div class="agent-step" data-step="5">
+        <div class="agent-step__circle">5</div>
+        <div class="agent-step__label">Asset Returned</div>
+        <div class="agent-step__sublabel">asset_id + frames</div>
+        <div class="agent-step__tooltip">asset_id + duration_frames returned via IPC response</div>
+      </div>
+      <div class="agent-arrow">→</div>
+      <div class="agent-step" data-step="6">
+        <div class="agent-step__circle">6</div>
+        <div class="agent-step__label">Place on Timeline</div>
+        <div class="agent-step__sublabel">timeline.insert_clip</div>
+        <div class="agent-step__tooltip">Agent places new asset, fills the gap, edit complete</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- ERROR HANDLING & RESILIENCE                             -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <section>
+    <div class="section-header">
+      <span class="section-header__icon">🛡️</span>
+      <h2>Error Handling &amp; Resilience — Patterns Across All Generators</h2>
+      <span class="section-header__badge">Cross-Cutting</span>
+    </div>
+
+    <div class="wan-hero-stat">
+      <span class="wan-hero-stat__icon">🔧</span>
+      <div class="wan-hero-stat__content">
+        <h3>Subprocess Failures · Timeouts · OOM Recovery · Graceful Degradation</h3>
+        <p>Every media generator runs as a CLI subprocess. Subprocesses fail — Python crashes, GPUs run out of memory, models download mid-generation, disks fill up. This section defines the error contract every generator must follow, the retry strategy the agent uses, and the fallback chain that keeps the editing session alive even when generation fails.</p>
+      </div>
+    </div>
+
+    <!-- Error categories -->
+    <h3 style="margin-top:20px">Error Categories — What Can Go Wrong</h3>
+    <div class="table-wrap" style="margin-bottom:20px">
+      <table>
+        <thead><tr><th>Category</th><th>Source</th><th>Example</th><th>Retry?</th><th>Agent Action</th></tr></thead>
+        <tbody>
+          <tr><td><strong>VRAM Exhaustion</strong></td><td>GPU</td><td>"24 GB required, 16 GB available"</td><td>✅ Lower quality</td><td>Retry with lower preset or fallback model</td></tr>
+          <tr><td><strong>Timeout</strong></td><td>Subprocess</td><td>"Generation exceeded 600s timeout"</td><td>⚠️ Once</td><td>Retry with shorter duration, then fail</td></tr>
+          <tr><td><strong>Model Not Downloaded</strong></td><td>Disk</td><td>"Model checkpoint not found in cache"</td><td>❌</td><td>Report to agent; trigger download or skip</td></tr>
+          <tr><td><strong>Disk Full</strong></td><td>OS</td><td>"No space left on /tmp"</td><td>⚠️ Alternate path</td><td>Retry with different output directory</td></tr>
+          <tr><td><strong>Python Env Broken</strong></td><td>venv</td><td>"ModuleNotFoundError: torch"</td><td>❌</td><td>Report to agent; suggest venv repair</td></tr>
+          <tr><td><strong>Corrupt Output</strong></td><td>Validator</td><td>"Output WAV header invalid"</td><td>⚠️ Once</td><td>Retry; if persistent, mark generator degraded</td></tr>
+          <tr><td><strong>Subprocess Crash</strong></td><td>OS/segfault</td><td>"exit code 139 (SIGSEGV)"</td><td>⚠️ Once</td><td>Retry; if persistent, mark generator unhealthy</td></tr>
+          <tr><td><strong>Partial Output</strong></td><td>Generator</td><td>"Generated 18s of 30s requested"</td><td>⚠️ Trim OK</td><td>Accept partial result if ≥50% of requested</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Error flow diagram -->
+    <h3>Error Propagation — From Subprocess to Agent</h3>
+    <div class="error-flow-row">
+      <div class="error-node">🐍 CLI crashes</div>
+      <span class="error-arrow error-arrow--fail">→</span>
+      <div class="error-node error-node--fail">stderr captured<br>exit code ≠ 0</div>
+      <span class="error-arrow error-arrow--fail">→</span>
+      <div class="error-node error-node--fail">Rook IPC handler<br>parses failure</div>
+      <span class="error-arrow">→</span>
+      <div class="error-node error-node--recover">Retry decision<br>engine classifies</div>
+      <span class="error-arrow">→</span>
+      <div class="error-node">Retry with<br>adjusted params</div>
+      <span class="error-arrow error-arrow--fail">OR →</span>
+      <div class="error-node error-node--ok">Fallback model<br>or graceful skip</div>
+    </div>
+
+    <h3 style="margin-top:24px">1. Subprocess Error Contract — What the CLI Must Output</h3>
+    <p style="color:var(--muted);font-size:0.72rem;margin-bottom:12px">
+      Every generator CLI writes a <strong>single JSON line to stdout</strong> and diagnostic messages to stderr. On failure, stdout must still contain valid JSON with status <code>"error"</code>. Rook's IPC handler reads stdout first, then checks exit code as confirmation.
+    </p>
+    <div class="code-block">
+<pre>// CLI stdout on success (exit code 0)
+{"status":"ok", "output":"/tmp/rook_gen_abc.wav", "duration_seconds":12.5, "sample_rate":24000}
+
+// CLI stdout on failure (exit code 1)
+{"status":"error", "error":"GPU out of memory", "error_code":"VRAM_EXHAUSTED",
+ "vram_required_gb":24.0, "vram_available_gb":16.0,
+ "retry_suggestion": "Try --quality 16 --preset fast"}
+
+// CLI stdout on timeout (exit code 124 — SIGTERM from timeout command)
+{"status":"error", "error":"Generation timed out after 600s",
+ "error_code":"TIMEOUT", "partial_output": null,
+ "retry_suggestion": "Try --duration 3.0 instead of 10.0"}
+
+// CLI stdout on corrupt output (exit code 1)
+{"status":"error", "error":"Output validation failed",
+ "error_code":"CORRUPT_OUTPUT", "output_path":"/tmp/rook_gen_xyz.wav",
+ "validation_error": "WAV data chunk truncated at 45% of expected size"}</pre>
+    </div>
+
+    <!-- Retry Strategy -->
+    <h3 style="margin-top:24px">2. Agent Retry Strategy — Decision Matrix</h3>
+    <p style="color:var(--muted);font-size:0.72rem;margin-bottom:14px">
+      The agent classifies every error against this matrix to decide whether to retry, fallback, or fail. Retries modify parameters based on the error hint. Fallbacks switch to a lighter model or alternative generator.
+    </p>
+
+    <div class="retry-card">
+      <div class="retry-card__code">VRAM_EXHAUSTED → Retry: Downgrade</div>
+      <div class="retry-card__desc">Generator reports available VRAM. Agent reduces quality, resolution, or model size to fit. Falls back to lighter model if minimum VRAM still unmet.</div>
+      <div class="retry-card__action">🔄 Retry with: quality 16 → quality 8 → model_size "small" → fallback model</div>
+    </div>
+    <div class="retry-card">
+      <div class="retry-card__code">TIMEOUT → Retry: Shorter</div>
+      <div class="retry-card__desc">Generator exceeded generation deadline (default 600s). Agent halves the duration and retries once. If still times out, skips this asset and logs the gap for manual fill.</div>
+      <div class="retry-card__action">🔄 Retry with: duration / 2 → skip with gap annotation</div>
+    </div>
+    <div class="retry-card">
+      <div class="retry-card__code">CORRUPT_OUTPUT → Retry: Once</div>
+      <div class="retry-card__desc">Output validation failed — file exists but is structurally invalid. Retry with a different seed. If still corrupt, mark generator as degraded for this session.</div>
+      <div class="retry-card__action">🔄 Retry with: seed = random → mark degraded → skip</div>
+    </div>
+    <div class="retry-card">
+      <div class="retry-card__code">ENV_BROKEN → Fail: Don't Retry</div>
+      <div class="retry-card__desc">Python venv missing, torch not installed, CUDA driver mismatch. These won't fix themselves mid-session. Agent logs the issue and suggests repair commands.</div>
+      <div class="retry-card__action">❌ Do not retry. Log: "Run: cd /path/to/generator && ./setup_venv.sh"</div>
+    </div>
+    <div class="retry-card">
+      <div class="retry-card__code">DISK_FULL → Retry: Alternate Path</div>
+      <div class="retry-card__desc">Output directory is full. Agent retries with Rook's backup temp directory. If both are full, fail irrecoverably — user must free disk space.</div>
+      <div class="retry-card__action">🔄 Retry with: output_dir = /var/tmp/rook_fallback</div>
+    </div>
+
+    <!-- Generator-specific fallback chains -->
+    <h3 style="margin-top:24px">3. Generator Fallback Chains</h3>
+    <p style="color:var(--muted);font-size:0.72rem;margin-bottom:12px">
+      Each generator has a fallback chain. The agent walks the chain automatically when retries are exhausted.
+    </p>
+    <div class="chart-card chart-card--media" style="margin-bottom:16px">
+      <div class="chart-card__title">Fallback Chains by Generator</div>
+      <div class="chart-card__desc">Primary → Secondary → Tertiary → Static Fallback</div>
+      <div class="chart-card__body">
+        <table class="charts-css bar show-labels show-data-axes" style="height:200px">
+          <caption>Fallback Depth</caption>
+          <thead><tr><th scope="col">Chain</th><th scope="col">Depth</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Video: Wan 2.2 → CogVideoX → Pyramid Flow → Ken Burns still</th><td style="--size:1"><span class="data">4 tiers</span></td></tr>
+            <tr><th scope="row">TTS: Tier 32 → Tier 16 → Tier 8 → Tier 4</th><td style="--size:1"><span class="data">4 tiers</span></td></tr>
+            <tr><th scope="row">Voice: Instruction → Generic voice → Skip narration</th><td style="--size:calc(0.75/1)"><span class="data">3 tiers</span></td></tr>
+            <tr><th scope="row">Music: Large → Medium → Small → Silence</th><td style="--size:calc(0.75/1)"><span class="data">3 tiers</span></td></tr>
+            <tr><th scope="row">SFX: AudioLDM 2 → Generic tone → Silence</th><td style="--size:calc(0.5/1)"><span class="data">2 tiers</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Timeout architecture -->
+    <h3 style="margin-top:24px">4. Timeout Architecture — Per-Generator Limits</h3>
+    <p style="color:var(--muted);font-size:0.72rem;margin-bottom:12px">
+      Rook's IPC handler wraps every subprocess call in a timeout. If the subprocess exceeds its deadline, Rook sends SIGTERM, waits 5s for graceful shutdown, then SIGKILL. The stderr captured before termination is logged for debugging.
+    </p>
+    <div class="table-wrap" style="margin-bottom:20px">
+      <table>
+        <thead><tr><th>Generator</th><th>Default Timeout</th><th>Max Timeout</th><th>Rationale</th></tr></thead>
+        <tbody>
+          <tr><td><strong>generate.narration</strong></td><td>120s</td><td>300s</td><td>TTS is fast — most clips &lt;30s. Long timeout for very long scripts.</td></tr>
+          <tr><td><strong>generate.voice</strong></td><td>60s</td><td>120s</td><td>Voice profile extraction is lightweight. Only slow with disk I/O.</td></tr>
+          <tr><td><strong>generate.video</strong></td><td>1800s (30m)</td><td>3600s (60m)</td><td>Video is slow. Wan 2.2 720p 5s = ~20 min on RTX 4090.</td></tr>
+          <tr><td><strong>generate.music</strong></td><td>300s</td><td>900s</td><td>30s track takes ~45s on RTX 4090. 2 min track takes proportionally longer.</td></tr>
+          <tr><td><strong>generate.soundfx</strong></td><td>120s</td><td>300s</td><td>Short sounds generate quickly. Longer ambiance may need more time.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Output Validation -->
+    <h3 style="margin-top:24px">5. Output Validation — Trust but Verify</h3>
+    <p style="color:var(--muted);font-size:0.72rem;margin-bottom:12px">
+      Before <code>engine.import_media()</code> accepts a generated file, Rook validates it. This catches silent corruption, truncated files, and format mismatches before they pollute the gallery.
+    </p>
+    <div class="code-block">
+<pre>// Validation steps run by engine.import_media() before accepting:
+// 1. File exists and size > 0
+// 2. MIME type matches declared format
+// 3. Header parsing succeeds (WAV: RIFF chunks complete; MP4: moov atom present)
+// 4. Duration matches declared duration (±5% tolerance)
+// 5. Sample rate matches declared rate
+// 6. Channels match declared count
+
+// On validation failure, import_media returns:
+{
+  "imported": false,
+  "error": "Validation failed",
+  "validation_step": "4",
+  "detail": "Declared duration 30.0s, actual file duration 12.7s — possible truncation"
+}</pre>
+    </div>
+
+    <!-- Agent Session Resilience -->
+    <h3 style="margin-top:24px">6. Agent Session Resilience — Keeping the Edit Alive</h3>
+    <p style="color:var(--muted);font-size:0.72rem;margin-bottom:8px">
+      The agent must never block the editing session on generation. Every <code>generate.*</code> call is non-blocking: the agent dispatches the request, continues working, and receives the result asynchronously. Failed generations leave annotated gaps the user can fill manually.
+    </p>
+    <div class="agent-pipeline" id="resiliencePipeline">
+      <div class="agent-step" data-step="1">
+        <div class="agent-step__circle">1</div>
+        <div class="agent-step__label">Dispatch</div>
+        <div class="agent-step__sublabel">generate.* async</div>
+        <div class="agent-step__tooltip">Agent fires generation request, continues editing</div>
+      </div>
+      <div class="agent-arrow">→</div>
+      <div class="agent-step" data-step="2">
+        <div class="agent-step__circle">2</div>
+        <div class="agent-step__label">Monitor</div>
+        <div class="agent-step__sublabel">Poll or callback</div>
+        <div class="agent-step__tooltip">IPC handler tracks subprocess; agent polls progress</div>
+      </div>
+      <div class="agent-arrow">→</div>
+      <div class="agent-step" data-step="3">
+        <div class="agent-step__circle">3</div>
+        <div class="agent-step__label">Import or Fail</div>
+        <div class="agent-step__sublabel">engine.import_media</div>
+        <div class="agent-step__tooltip">Success → asset on timeline. Fail → annotated gap.</div>
+      </div>
+      <div class="agent-arrow">→</div>
+      <div class="agent-step" data-step="4">
+        <div class="agent-step__circle">4</div>
+        <div class="agent-step__label">Log & Continue</div>
+        <div class="agent-step__sublabel">Gap Annotation</div>
+        <div class="agent-step__tooltip">Failed gap is tagged for manual review. Edit never blocks.</div>
+      </div>
+    </div>
+
+    <!-- Progress reporting contract -->
+    <h3 style="margin-top:28px">7. Progress Reporting — Stderr Contract</h3>
+    <p style="color:var(--muted);font-size:0.72rem;margin-bottom:12px">
+      Long-running generators (video, music) write progress to stderr so Rook can relay it to the agent. The agent can display progress to the user (<em>"Generating B-roll clip… 67%"</em>) without polling.
+    </p>
+    <div class="code-block">
+<pre>// Generator stderr progress lines (one per second during generation):
+[PROGRESS] 0.05  # 5% — model loaded, starting denoising
+[PROGRESS] 0.25  # 25% — step 13/50
+[PROGRESS] 0.50  # 50% — step 25/50
+[PROGRESS] 0.75  # 75% — step 38/50
+[PROGRESS] 0.95  # 95% — encoding MP4
+[PROGRESS] 1.00  # 100% — done
+
+// Rook IPC handler parses these and emits:
+{
+  "method": "generate.progress",
+  "params": {
+    "generator": "video",
+    "generation_id": "gen_vid_e5f6",
+    "progress": 0.67,
+    "eta_seconds": 380.0
+  }
+}</pre>
+    </div>
+
+    <!-- Error code reference -->
+    <h3 style="margin-top:24px">Error Code Reference — All Generators</h3>
+    <div class="table-wrap" style="margin-bottom:16px">
+      <table>
+        <thead><tr><th>Code</th><th>Meaning</th><th>Retry?</th><th>Fallback Action</th></tr></thead>
+        <tbody>
+          <tr><td><code>VRAM_EXHAUSTED</code></td><td>Not enough GPU memory for requested quality</td><td>✅</td><td>Lower quality tier or lighter model</td></tr>
+          <tr><td><code>VRAM_CRITICAL</code></td><td>GPU cannot run any variant of this generator</td><td>❌</td><td>Skip generator entirely; use static fallback</td></tr>
+          <tr><td><code>TIMEOUT</code></td><td>Generation exceeded deadline</td><td>⚠️</td><td>Shorten duration, then skip</td></tr>
+          <tr><td><code>MODEL_NOT_FOUND</code></td><td>Model weights missing from cache</td><td>❌</td><td>Log download instructions</td></tr>
+          <tr><td><code>ENV_BROKEN</code></td><td>Python venv or dependencies corrupted</td><td>❌</td><td>Log repair instructions</td></tr>
+          <tr><td><code>CORRUPT_OUTPUT</code></td><td>Output file fails validation</td><td>⚠️</td><td>Retry with different seed; then degrade</td></tr>
+          <tr><td><code>DISK_FULL</code></td><td>No space on output device</td><td>⚠️</td><td>Retry with alternate temp path</td></tr>
+          <tr><td><code>CRASH</code></td><td>Subprocess terminated abnormally (segfault, OOM kill)</td><td>⚠️</td><td>Retry once; then degrade generator</td></tr>
+          <tr><td><code>PARTIAL_OUTPUT</code></td><td>Generated output is shorter than requested</td><td>⚠️</td><td>Accept if ≥50% complete; otherwise retry</td></tr>
+          <tr><td><code>FORMAT_UNSUPPORTED</code></td><td>Requested output format not available</td><td>⚠️</td><td>Retry with default format (WAV/MP4)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    <p>🎬 Rook · Media Suite Integration Plan · 2026.06.12</p>
+    <p>Mosslanding TTS live · Voice design/cloning in progress · Wan 2.2 video next sprint · Music/SFX deferred</p>
+  </footer>
+
+</main>
+
+<script>
+(function() {
+  /* ── Animated counters ─────────────────── */
+  const counters = document.querySelectorAll('.media-counter__value');
+  const observerOptions = { threshold: 0.5 };
+
+  const animateCounter = (el) => {
+    const target = parseInt(el.dataset.count, 10);
+    const duration = 1600;
+    const start = performance.now();
+
+    const tick = (now) => {
+      const elapsed = now - start;
+      const progress = Math.min(elapsed / duration, 1);
+      const eased = progress === 1 ? 1 : 1 - Math.pow(2, -10 * progress);
+      const current = Math.round(eased * target);
+      el.textContent = current;
+      if (progress < 1) {
+        requestAnimationFrame(tick);
+      } else {
+        el.textContent = target;
+      }
+    };
+    requestAnimationFrame(tick);
+  };
+
+  const counterObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        animateCounter(entry.target);
+        counterObserver.unobserve(entry.target);
+      }
+    });
+  }, observerOptions);
+
+  counters.forEach(c => counterObserver.observe(c));
+
+  /* ── Pipeline step click highlight ─────── */
+  const allCircles = document.querySelectorAll('.agent-step__circle');
+
+  const resetAllSteps = () => {
+    allCircles.forEach(c => {
+      c.style.background = ''; c.style.color = ''; c.style.boxShadow = '';
+    });
+  };
+
+  // Scope click handlers to each pipeline independently
+  document.querySelectorAll('.agent-pipeline').forEach(pipeline => {
+    const pipSteps = pipeline.querySelectorAll('.agent-step');
+    const pipCircles = pipeline.querySelectorAll('.agent-step__circle');
+    const stepCount = pipSteps.length;
+
+    const resetPipeline = () => {
+      pipCircles.forEach(c => {
+        c.style.background = ''; c.style.color = ''; c.style.boxShadow = '';
+      });
+    };
+
+    pipSteps.forEach(step => {
+      const circle = step.querySelector('.agent-step__circle');
+      const num = parseInt(step.dataset.step, 10);
+
+      const highlight = () => {
+        resetPipeline();
+        pipSteps.forEach(s => {
+          const sNum = parseInt(s.dataset.step, 10);
+          const sCircle = s.querySelector('.agent-step__circle');
+          if (sNum <= num) {
+            sCircle.style.background = 'var(--accent)';
+            sCircle.style.color = 'var(--page)';
+            sCircle.style.boxShadow = '0 0 20px rgba(203,166,247,0.4)';
+          }
+        });
+      };
+
+      step.addEventListener('click', highlight);
+      circle.addEventListener('click', (e) => { e.stopPropagation(); highlight(); });
+    });
+
+    // Auto-play for this pipeline
+    let pipAutoStep = 0;
+    let pipAutoActive = true;
+
+    const autoPlayPipeline = () => {
+      resetPipeline();
+      pipAutoStep = (pipAutoStep % stepCount) + 1;
+      pipSteps.forEach(s => {
+        const sNum = parseInt(s.dataset.step, 10);
+        const sCircle = s.querySelector('.agent-step__circle');
+        if (sNum === pipAutoStep) {
+          sCircle.style.background = 'var(--accent)';
+          sCircle.style.color = 'var(--page)';
+          sCircle.style.boxShadow = '0 0 24px rgba(203,166,247,0.5)';
+        }
+      });
+    };
+
+    pipeline.addEventListener('click', () => { pipAutoActive = false; });
+    pipeline.addEventListener('mouseenter', () => { pipAutoActive = false; });
+    pipeline.addEventListener('mouseleave', () => { pipAutoActive = true; });
+
+    setInterval(() => {
+      if (pipAutoActive) autoPlayPipeline();
+    }, 2200);
+  });
+
+  /* ── Scroll-triggered chart fade-ins ──── */
+  const chartObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        const chart = entry.target;
+        const bars = chart.querySelectorAll('tbody td');
+        bars.forEach((bar, i) => {
+          bar.style.transitionDelay = (i * 0.08) + 's';
+          bar.style.opacity = '1';
+        });
+        chartObserver.unobserve(chart);
+      }
+    });
+  }, { threshold: 0.3 });
+
+  document.querySelectorAll('.charts-css').forEach(chart => {
+    const bars = chart.querySelectorAll('tbody td');
+    bars.forEach(b => { b.style.opacity = '0'; b.style.transition = 'opacity 0.5s var(--ease-out-expo)'; });
+    chartObserver.observe(chart);
+  });
+
+  /* ── Ripple effect on architecture nodes ─ */
+  document.querySelectorAll('.map-node, .media-node').forEach(node => {
+    node.addEventListener('click', function(e) {
+      const ripple = document.createElement('span');
+      ripple.style.cssText = `
+        position:absolute;border-radius:50%;
+        background:rgba(203,166,247,0.2);
+        width:20px;height:20px;
+        left:${e.offsetX - 10}px;top:${e.offsetY - 10}px;
+        animation:ripple-out 0.6s ease-out forwards;
+        pointer-events:none;z-index:0;
+      `;
+      this.style.position = this.style.position || 'relative';
+      this.style.overflow = 'hidden';
+      this.appendChild(ripple);
+      setTimeout(() => ripple.remove(), 600);
+    });
+  });
+
+  const rippleStyle = document.createElement('style');
+  rippleStyle.textContent = '@keyframes ripple-out { to { transform:scale(20); opacity:0; } }';
+  document.head.appendChild(rippleStyle);
+
+})();
+</script>
+</body>
+</html>

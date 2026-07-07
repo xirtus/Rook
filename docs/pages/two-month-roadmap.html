@@ -1,0 +1,1208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rook · 2-Month Development Roadmap</title>
+<link rel="stylesheet" href="../css/rook.css">
+<style>
+  .roadmap-phase { margin-bottom: 40px; }
+  .roadmap-phase__header {
+    display: flex; align-items: center; gap: 14px; margin-bottom: 8px;
+    padding: 20px 24px; border-radius: 14px;
+    border: 1px solid rgba(49,50,68,0.4); position: relative; overflow: hidden;
+  }
+  .roadmap-phase__header::before {
+    content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
+  }
+  .roadmap-phase--m1 .roadmap-phase__header::before { background: linear-gradient(180deg, var(--amber), var(--green)); }
+  .roadmap-phase--m2 .roadmap-phase__header::before { background: linear-gradient(180deg, var(--blue), var(--accent)); }
+  .roadmap-phase__month {
+    font: 0.55rem var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase;
+    padding: 4px 10px; border-radius: 6px; flex-shrink: 0;
+  }
+  .roadmap-phase--m1 .roadmap-phase__month { background: var(--amber-bg); color: var(--amber); }
+  .roadmap-phase--m2 .roadmap-phase__month { background: var(--blue-bg); color: var(--blue); }
+  .roadmap-phase__title { font: 700 1.1rem var(--font-serif); color: var(--ink); }
+  .roadmap-phase__sub { font: 0.65rem var(--font-mono); color: var(--faint); margin-left: auto; }
+
+  .sprint-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 14px; margin-top: 18px; }
+  .sprint-card {
+    background: rgba(24,24,37,0.55); border: 1px solid rgba(49,50,68,0.4); border-radius: 14px;
+    overflow: hidden; transition: all 0.4s var(--ease-out-expo);
+    animation: card-rise 0.5s var(--ease-out-back) both;
+  }
+  .sprint-card:nth-child(1) { animation-delay: 0.05s; }
+  .sprint-card:nth-child(2) { animation-delay: 0.12s; }
+  .sprint-card:nth-child(3) { animation-delay: 0.19s; }
+  .sprint-card:nth-child(4) { animation-delay: 0.26s; }
+  .sprint-card:hover { border-color: var(--accent); transform: translateY(-3px); box-shadow: 0 14px 32px rgba(203,166,247,0.08); }
+  .sprint-card__head {
+    padding: 16px 20px; display: flex; align-items: center; gap: 10px;
+    border-bottom: 1px solid rgba(49,50,68,0.25);
+  }
+  .sprint-card__num { font: 700 1.6rem var(--font-serif); background: linear-gradient(135deg, var(--accent), var(--blue)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; color: transparent; }
+  .sprint-card__label { flex: 1; }
+  .sprint-card__label h4 { margin: 0; font: 600 0.85rem var(--font-sans); color: var(--ink); }
+  .sprint-card__label p { margin: 2px 0 0; font: 0.55rem var(--font-mono); color: var(--faint); }
+  .sprint-card__effort {
+    font: 0.55rem var(--font-mono); padding: 4px 10px; border-radius: 8px;
+    background: rgba(17,17,27,0.6); color: var(--muted); white-space: nowrap;
+  }
+  .sprint-card__body { padding: 16px 20px; }
+
+  .task-list { list-style: none; padding: 0; margin: 0; }
+  .task-item {
+    display: flex; align-items: flex-start; gap: 10px; padding: 9px 0;
+    border-bottom: 1px solid rgba(49,50,68,0.12); transition: all 0.25s;
+  }
+  .task-item:last-child { border-bottom: none; }
+  .task-item:hover { padding-left: 4px; }
+  .task-item__check {
+    width: 20px; height: 20px; border-radius: 6px; flex-shrink: 0; margin-top: 1px;
+    display: flex; align-items: center; justify-content: center; font-size: 0.6rem;
+  }
+  .task-item__check--must { background: var(--red-bg); color: var(--red); border: 1px solid rgba(243,139,168,0.25); }
+  .task-item__check--should { background: var(--amber-bg); color: var(--amber); border: 1px solid rgba(249,226,175,0.25); }
+  .task-item__check--could { background: var(--blue-bg); color: var(--blue); border: 1px solid rgba(137,180,250,0.25); }
+  .task-item__text { flex: 1; }
+  .task-item__title { font: 600 0.72rem var(--font-sans); color: var(--ink); }
+  .task-item__desc { font: 0.55rem/1.4 var(--font-mono); color: var(--faint); margin-top: 2px; }
+  .task-item__time { font: 0.5rem var(--font-mono); color: var(--faint); white-space: nowrap; padding-top: 2px; }
+
+  .dep-chain { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 14px 18px; margin: 14px 0; background: rgba(17,17,27,0.4); border-radius: 10px; border: 1px solid rgba(49,50,68,0.2); }
+  .dep-chain__label { font: 0.5rem var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); margin-right: 6px; }
+  .dep-chain__node {
+    font: 0.58rem var(--font-mono); padding: 4px 10px; border-radius: 6px;
+    background: rgba(24,24,37,0.7); border: 1px solid rgba(49,50,68,0.35); color: var(--muted);
+    white-space: nowrap;
+  }
+  .dep-chain__node--done { border-color: rgba(166,227,161,0.25); color: var(--green); }
+  .dep-chain__arrow { color: rgba(203,166,247,0.2); font-size: 0.7rem; }
+
+  .risk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; margin: 16px 0; }
+  .risk-card {
+    background: rgba(24,24,37,0.6); border: 1px solid rgba(49,50,68,0.4); border-radius: 12px;
+    padding: 16px; transition: all 0.3s;
+    animation: card-rise 0.5s var(--ease-out-back) both;
+  }
+  .risk-card:nth-child(1) { animation-delay: 0.05s; }
+  .risk-card:nth-child(2) { animation-delay: 0.10s; }
+  .risk-card:nth-child(3) { animation-delay: 0.15s; }
+  .risk-card:nth-child(4) { animation-delay: 0.20s; }
+  .risk-card:nth-child(5) { animation-delay: 0.25s; }
+  .risk-card:nth-child(6) { animation-delay: 0.30s; }
+  .risk-card:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 8px 20px rgba(203,166,247,0.05); }
+  .risk-card__header { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .risk-card__severity { font: 0.5rem var(--font-mono); letter-spacing: 0.06em; padding: 2px 8px; border-radius: 4px; }
+  .risk-card__severity--high { background: var(--red-bg); color: var(--red); }
+  .risk-card__severity--med { background: var(--amber-bg); color: var(--amber); }
+  .risk-card__severity--low { background: var(--blue-bg); color: var(--blue); }
+  .risk-card__title { font: 600 0.75rem var(--font-sans); color: var(--ink); }
+  .risk-card__desc { font: 0.58rem/1.5 var(--font-mono); color: var(--faint); }
+  .risk-card__mitigation { font: 0.55rem var(--font-mono); color: var(--green); margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(49,50,68,0.2); }
+
+  .metric-row { display: flex; flex-wrap: wrap; gap: 12px; margin: 20px 0; }
+  .metric-card {
+    flex: 1; min-width: 150px; text-align: center; padding: 20px 16px;
+    background: rgba(24,24,37,0.6); border: 1px solid rgba(49,50,68,0.4); border-radius: 14px;
+    transition: all 0.4s var(--ease-out-expo);
+  }
+  .metric-card:hover { border-color: var(--accent); transform: translateY(-3px); box-shadow: 0 12px 28px rgba(203,166,247,0.08); }
+  .metric-card__value { font: 700 2rem var(--font-serif); background: linear-gradient(135deg, var(--accent), var(--blue)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; color: transparent; }
+  .metric-card__label { font: 0.58rem var(--font-mono); color: var(--faint); margin-top: 4px; letter-spacing: 0.03em; }
+
+  .parking-lot-item {
+    display: flex; align-items: center; gap: 12px; padding: 10px 14px; margin-bottom: 6px;
+    background: rgba(24,24,37,0.4); border: 1px solid rgba(49,50,68,0.2); border-radius: 10px;
+    transition: all 0.3s;
+  }
+  .parking-lot-item:hover { border-color: var(--accent); background: rgba(30,30,46,0.5); }
+  .parking-lot-item__icon { font-size: 1.1rem; flex-shrink: 0; }
+  .parking-lot-item__name { font: 600 0.7rem var(--font-sans); color: var(--muted); flex: 1; }
+  .parking-lot-item__effort { font: 0.5rem var(--font-mono); color: var(--faint); }
+  .parking-lot-item__when { font: 0.5rem var(--font-mono); letter-spacing: 0.04em; padding: 2px 8px; border-radius: 4px; background: var(--rule); color: var(--faint); }
+
+  .timeline-bar-wrap { margin: 24px 0; position: relative; }
+  .timeline-bar {
+    display: flex; height: 48px; border-radius: 10px; overflow: hidden;
+    border: 1px solid rgba(49,50,68,0.3); position: relative;
+  }
+  .timeline-bar__seg {
+    display: flex; align-items: center; justify-content: center;
+    font: 600 0.55rem var(--font-mono); color: var(--page);
+    transition: all 0.4s; cursor: default; position: relative;
+  }
+  .timeline-bar__seg:hover { filter: brightness(1.2); }
+  .timeline-bar__seg--voice { background: linear-gradient(135deg, #74c99a, var(--green)); }
+  .timeline-bar__seg--video { background: linear-gradient(135deg, var(--blue), #74a9ff); }
+  .timeline-bar__seg--ai { background: linear-gradient(135deg, var(--accent), #c4a1ff); }
+  .timeline-bar__seg--audio { background: linear-gradient(135deg, var(--amber), #f5c542); }
+  .timeline-bar__seg--music { background: linear-gradient(135deg, #eb8a9e, var(--red)); }
+  .timeline-bar__seg--hardening { background: linear-gradient(135deg, var(--faint), var(--muted)); }
+
+  @media (max-width: 768px) {
+    .sprint-grid { grid-template-columns: 1fr; }
+    .timeline-bar { height: 32px; }
+    .timeline-bar__seg { font-size: 0.45rem; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+
+  <nav class="site-nav">
+    <a href="../index.html" class="site-nav__logo">🎬 Rook</a>
+    <div class="site-nav__links">
+      <a href="../index.html">Dashboard</a>
+      <a href="ai-roadmap.html">AI Roadmap</a>
+      <a href="agent-parity.html">Agent Parity</a>
+      <a href="media-suite.html">Media Suite</a>
+      <a href="two-month-roadmap.html" class="active">2-Month Plan</a>
+      <a href="current-state.html">Current State</a>
+      <a href="features.html">Features</a>
+      <a href="sessions.html">Sessions</a>
+    </div>
+  </nav>
+
+  <div class="hero">
+    <p class="eyebrow">Rook · Development Roadmap · 2026-06-12 → 2026-08-07</p>
+    <h1>🗺️ 2-Month Development Roadmap</h1>
+    <p class="subtitle">
+      From voice generation to AI-powered semantic editing. Two months of focused development:
+      <strong>Month 1</strong> launches the full media generation suite (voice + video).
+      <strong>Month 2</strong> wires AI semantic editing and closes remaining feature gaps.
+      Zero new Rust crates — everything builds on the existing 5-crate architecture.
+    </p>
+    <div class="badge-row">
+      <span class="badge" style="background:var(--amber-bg);border-color:color-mix(in srgb,var(--amber) 30%,var(--rule) 70%);color:var(--amber)">Month 1: Media Launch</span>
+      <span class="badge" style="background:var(--blue-bg);border-color:color-mix(in srgb,var(--blue) 30%,var(--rule) 70%);color:var(--blue)">Month 2: AI + Polish</span>
+      <span class="badge" style="background:var(--green-bg);border-color:color-mix(in srgb,var(--green) 30%,var(--rule) 70%);color:var(--green)">280/280 Core Done</span>
+      <span class="badge" style="background:var(--green-bg);border-color:color-mix(in srgb,var(--green) 30%,var(--rule) 70%);color:var(--green)">39 Tests Passing</span>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- HOW TO READ THIS ROADMAP                              -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <section style="margin-bottom:28px">
+    <div class="section-header">
+      <span class="section-header__icon">📖</span>
+      <h2>How to Read This Roadmap</h2>
+      <span class="section-header__badge">Legend</span>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:12px;margin:16px 0">
+      <div style="display:flex;align-items:center;gap:8px;padding:10px 16px;background:rgba(24,24,37,0.5);border:1px solid rgba(49,50,68,0.3);border-radius:10px;flex:1;min-width:200px">
+        <span style="width:22px;height:22px;border-radius:6px;background:var(--red-bg);color:var(--red);border:1px solid rgba(243,139,168,0.25);display:flex;align-items:center;justify-content:center;font:700 0.6rem var(--font-mono);flex-shrink:0">!</span>
+        <div>
+          <div style="font:600 0.68rem var(--font-sans);color:var(--ink)">Must Complete</div>
+          <div style="font:0.5rem var(--font-mono);color:var(--faint)">Blocks downstream work. No ship without it.</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;padding:10px 16px;background:rgba(24,24,37,0.5);border:1px solid rgba(49,50,68,0.3);border-radius:10px;flex:1;min-width:200px">
+        <span style="width:22px;height:22px;border-radius:6px;background:var(--amber-bg);color:var(--amber);border:1px solid rgba(249,226,175,0.25);display:flex;align-items:center;justify-content:center;font:700 0.6rem var(--font-mono);flex-shrink:0">~</span>
+        <div>
+          <div style="font:600 0.68rem var(--font-sans);color:var(--ink)">Should Complete</div>
+          <div style="font:0.5rem var(--font-mono);color:var(--faint)">High value — complete if sprint stays on track.</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;padding:10px 16px;background:rgba(24,24,37,0.5);border:1px solid rgba(49,50,68,0.3);border-radius:10px;flex:1;min-width:200px">
+        <span style="width:22px;height:22px;border-radius:6px;background:var(--blue-bg);color:var(--blue);border:1px solid rgba(137,180,250,0.25);display:flex;align-items:center;justify-content:center;font:700 0.6rem var(--font-mono);flex-shrink:0">?</span>
+        <div>
+          <div style="font:600 0.68rem var(--font-sans);color:var(--ink)">Stretch Goal</div>
+          <div style="font:0.5rem var(--font-mono);color:var(--faint)">Nice to have. Only if ahead of schedule.</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;padding:10px 16px;background:rgba(24,24,37,0.5);border:1px solid rgba(49,50,68,0.3);border-radius:10px;flex:1;min-width:200px">
+        <span style="width:22px;height:22px;border-radius:6px;background:rgba(17,17,27,0.8);color:var(--green);border:1px solid rgba(166,227,161,0.25);display:flex;align-items:center;justify-content:center;font-size:0.65rem;flex-shrink:0">✓</span>
+        <div>
+          <div style="font:600 0.68rem var(--font-sans);color:var(--ink)">Already Done</div>
+          <div style="font:0.5rem var(--font-mono);color:var(--faint)">De-risked — builds on existing foundation.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- FOUNDATION ALREADY BUILT                              -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <section style="margin-bottom:28px">
+    <div class="section-header">
+      <span class="section-header__icon">🏗️</span>
+      <h2>Foundation Already Built</h2>
+      <span class="section-header__badge">De-risked</span>
+    </div>
+
+    <p style="color:var(--muted);font-size:0.72rem;margin:12px 0 16px">
+      This roadmap adds zero new Rust crates. Every sprint builds on the existing 5-crate architecture
+      (<code>rook</code>, <code>rook-ipc</code>, <code>rook-mlt</code>, <code>rook-render</code>, <code>rook-wgpu</code>).
+      Python generators run as CLI subprocesses — they never touch core. The IPC surface, MLT engine, and wgpu
+      pipeline are production-ready today. Month 1–2 is wiring, not building foundations.
+    </p>
+
+    <div class="metric-row">
+      <div class="metric-card">
+        <div class="metric-card__value">280/280</div>
+        <div class="metric-card__label">Core Features Done</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-card__value">5</div>
+        <div class="metric-card__label">Rust Crates</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-card__value">39</div>
+        <div class="metric-card__label">Tests Passing</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-card__value">1</div>
+        <div class="metric-card__label">Generator Live</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-card__value">20/30</div>
+        <div class="metric-card__label">Effects Working</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-card__value">4/6</div>
+        <div class="metric-card__label">AI Lanes @ 100%</div>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;margin-top:16px">
+      <div style="padding:16px;background:rgba(24,24,37,0.5);border:1px solid rgba(49,50,68,0.35);border-radius:12px">
+        <div style="font:600 0.75rem var(--font-sans);color:var(--ink);margin-bottom:6px">🔌 IPC Surface — Complete</div>
+        <div style="font:0.55rem/1.5 var(--font-mono);color:var(--faint)">All core methods live: project CRUD, timeline ops, media import, export, effects, undo/redo. Binary protocol over Unix domain sockets / named pipes. Structured JSON error envelope on every response.</div>
+      </div>
+      <div style="padding:16px;background:rgba(24,24,37,0.5);border:1px solid rgba(49,50,68,0.35);border-radius:12px">
+        <div style="font:600 0.75rem var(--font-sans);color:var(--ink);margin-bottom:6px">🎬 MLT Engine — Complete</div>
+        <div style="font:0.55rem/1.5 var(--font-mono);color:var(--faint)">MLT 7.30 bindings. All timeline operations: cut, trim, ripple delete, slip, slide, transitions, compositing. Export pipeline with H.264/H.265/ProRes/VP9. Audio routing through MLT.</div>
+      </div>
+      <div style="padding:16px;background:rgba(24,24,37,0.5);border:1px solid rgba(49,50,68,0.35);border-radius:12px">
+        <div style="font:600 0.75rem var(--font-sans);color:var(--ink);margin-bottom:6px">🖥️ wgpu Pipeline — Complete</div>
+        <div style="font:0.55rem/1.5 var(--font-mono);color:var(--faint)">20 visual effects on wgpu compute shaders. Vulkan/Metal/DX12 backends. Real-time preview at 1080p. Effect stack with parameter binding. EGL/winit window surface.</div>
+      </div>
+      <div style="padding:16px;background:rgba(24,24,37,0.5);border:1px solid rgba(49,50,68,0.35);border-radius:12px">
+        <div style="font:600 0.75rem var(--font-sans);color:var(--ink);margin-bottom:6px">🧠 AI Agent + Semantic Schema — Complete</div>
+        <div style="font:0.55rem/1.5 var(--font-mono);color:var(--faint)">4/6 AI lanes at 100% (narration, edit planning, event graph, semantic schema). Plan → EDL conversion works end-to-end. Event graph with frame-accurate ranges.</div>
+      </div>
+      <div style="padding:16px;background:rgba(24,24,37,0.5);border:1px solid rgba(49,50,68,0.35);border-radius:12px">
+        <div style="font:600 0.75rem var(--font-sans);color:var(--ink);margin-bottom:6px">🗣️ Mosslanding Generator — Live</div>
+        <div style="font:0.55rem/1.5 var(--font-mono);color:var(--faint)">Kokoro TTS via generate.narration IPC. Python venv isolation. Voice cloning via --mode clone. Already serving production narration. The pattern all 6 remaining generators follow.</div>
+      </div>
+      <div style="padding:16px;background:rgba(24,24,37,0.5);border:1px solid rgba(49,50,68,0.35);border-radius:12px">
+        <div style="font:600 0.75rem var(--font-sans);color:var(--ink);margin-bottom:6px">📝 Tests + CI — Solid</div>
+        <div style="font:0.55rem/1.5 var(--font-mono);color:var(--faint)">39 integration tests. IPC round-trip, MLT timeline ops, wgpu shader output validation. CI runs on Arch/Ubuntu. Test fixtures for all major workflows.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- GENERATOR CONTRACT                                    -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <section style="margin-bottom:28px">
+    <div class="section-header">
+      <span class="section-header__icon">📋</span>
+      <h2>Universal Generator Contract</h2>
+      <span class="section-header__badge">Pattern</span>
+    </div>
+
+    <p style="color:var(--muted);font-size:0.72rem;margin:12px 0 16px">
+      Every generator (voice, video, music, soundfx) implements the same 4-method contract. Mosslanding proved the pattern.
+      Wan 2.2 and MusicGen follow it exactly. This is why Month 1–2 moves fast — each new generator is 80% boilerplate.
+    </p>
+
+    <div style="overflow-x:auto">
+      <table>
+        <thead><tr><th>IPC Method</th><th>Purpose</th><th>Returns</th><th>Guarantee</th></tr></thead>
+        <tbody>
+          <tr><td><code>&lt;gen&gt;.status</code></td><td>Health check venv, GPU, model weights, config</td><td>JSON: {ok, vram_free, model_loaded, version}</td><td>&lt; 500ms, no GPU load</td></tr>
+          <tr><td><code>&lt;gen&gt;.preload</code></td><td>Load model weights into GPU VRAM</td><td>JSON: {ok, vram_used, load_time_ms}</td><td>Idempotent, 2–8s load time</td></tr>
+          <tr><td><code>&lt;gen&gt;.unload</code></td><td>Free GPU VRAM. Other generators can now load.</td><td>JSON: {ok, vram_freed}</td><td>&lt; 1s, always succeeds</td></tr>
+          <tr><td><code>generate.&lt;media&gt;</code></td><td>Run generation. Accepts text/audio/image input.</td><td>JSON: {ok, output_path, duration, metadata}</td><td>Streaming progress via IPC events</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:16px">
+      <div style="flex:1;min-width:240px;padding:14px 16px;background:rgba(24,24,37,0.5);border:1px solid rgba(166,227,161,0.2);border-radius:10px">
+        <div style="font:600 0.7rem var(--font-sans);color:var(--green);margin-bottom:4px">✓ GPU Budget Model</div>
+        <div style="font:0.52rem/1.4 var(--font-mono);color:var(--faint)">Agent tracks VRAM as a budget. Only one generator loaded at a time. <code>.unload</code> before <code>.preload</code> — guaranteed to never OOM.</div>
+      </div>
+      <div style="flex:1;min-width:240px;padding:14px 16px;background:rgba(24,24,37,0.5);border:1px solid rgba(166,227,161,0.2);border-radius:10px">
+        <div style="font:600 0.7rem var(--font-sans);color:var(--green);margin-bottom:4px">✓ Structured Error Envelope</div>
+        <div style="font:0.52rem/1.4 var(--font-mono);color:var(--faint)">Every response: <code>{"ok": bool, "error": string|null, "data": ...}</code>. Agent handles errors at the IPC layer. No Python exceptions leak to core.</div>
+      </div>
+      <div style="flex:1;min-width:240px;padding:14px 16px;background:rgba(24,24,37,0.5);border:1px solid rgba(166,227,161,0.2);border-radius:10px">
+        <div style="font:600 0.7rem var(--font-sans);color:var(--green);margin-bottom:4px">✓ Venv Isolation</div>
+        <div style="font:0.52rem/1.4 var(--font-mono);color:var(--faint)">Each generator has its own Python venv. <code>setup.sh</code> creates known-good environment. Core never imports Python. Crash in one generator never affects another.</div>
+      </div>
+    </div>
+
+    <p style="font:0.55rem var(--font-mono);color:var(--muted);margin-top:14px">
+      <strong>Proven by Mosslanding:</strong> 39 tests pass. <code>generate.narration</code> works on CUDA 11.8/12.1/12.4. <code>mosslanding.status</code> catches broken venvs at session start.
+      All 6 remaining generators inherit this contract, de-risking the entire Month 1–2 timeline.
+    </p>
+  </section>
+
+  <!-- Visual Timeline Bar -->
+  <div class="timeline-bar-wrap">
+    <div class="timeline-bar">
+      <div class="timeline-bar__seg timeline-bar__seg--voice" style="flex:1.5">Voice Pipeline</div>
+      <div class="timeline-bar__seg timeline-bar__seg--video" style="flex:2">Video Generation</div>
+      <div class="timeline-bar__seg timeline-bar__seg--ai" style="flex:2.5">AI Semantic Editing</div>
+      <div class="timeline-bar__seg timeline-bar__seg--audio" style="flex:1">Audio DSP</div>
+      <div class="timeline-bar__seg timeline-bar__seg--music" style="flex:1">Music</div>
+      <div class="timeline-bar__seg timeline-bar__seg--hardening" style="flex:1">Hardening</div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- WEEK-BY-WEEK CALENDAR                                -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <section style="margin-bottom:28px">
+    <div class="section-header">
+      <span class="section-header__icon">📅</span>
+      <h2>Week-by-Week Calendar</h2>
+      <span class="section-header__badge">8 Weeks</span>
+    </div>
+
+    <p style="color:var(--muted);font-size:0.72rem;margin:12px 0 16px">
+      Each week has a primary deliverable and a fallback position. The "If Behind" column
+      keeps the sprint on track by identifying what can be deferred without blocking downstream work.
+      Weeks 4 and 8 are integration gates — no new feature work ships after gate week starts.
+    </p>
+
+    <div style="overflow-x:auto">
+      <table>
+        <thead><tr><th style="width:60px">Week</th><th style="width:100px">Dates</th><th>Sprint</th><th>Primary Deliverable</th><th>Stretch Goal</th><th style="width:180px">If Behind</th></tr></thead>
+        <tbody>
+          <tr style="background:rgba(116,201,154,0.06)">
+            <td><strong style="color:var(--green)">W1</strong></td>
+            <td>Jun 12–18</td>
+            <td>Sprint 1</td>
+            <td><strong>mosslanding.status + preload</strong><br><span style="font:0.5rem var(--font-mono);color:var(--faint)">Health check venv, GPU probe, model preload. Establishes the pattern for all 6 other generators.</span></td>
+            <td>Voice design IPC (--voice-instruction)</td>
+            <td>Ship status + preload only. Voice design slides to W2.</td>
+          </tr>
+          <tr style="background:rgba(116,201,154,0.04)">
+            <td><strong style="color:var(--green)">W2</strong></td>
+            <td>Jun 19–26</td>
+            <td>Sprint 1</td>
+            <td><strong>generate.voice + cloning IPC + voice library</strong><br><span style="font:0.5rem var(--font-mono);color:var(--faint)">Voice design, clone passthrough, gallery annotations, profile registry. Sprint 1 complete.</span></td>
+            <td>Voice continuation (stretch)</td>
+            <td>Defer voice library and profile registry to W8 hardening week.</td>
+          </tr>
+          <tr style="background:rgba(116,167,255,0.06)">
+            <td><strong style="color:var(--blue)">W3</strong></td>
+            <td>Jun 26–Jul 3</td>
+            <td>Sprint 2</td>
+            <td><strong>Wan 2.2 CLI + T2V pipeline</strong><br><span style="font:0.5rem var(--font-mono);color:var(--faint)">Python CLI wrapper, HuggingFace diffusers, model download/cache, H.264 export at 720×480.</span></td>
+            <td>I2V + LoRA support</td>
+            <td>Ship T2V only. I2V/LoRA slides to W4. Fallback chain moves to W4.</td>
+          </tr>
+          <tr style="background:rgba(116,167,255,0.04)">
+            <td><strong style="color:var(--blue)">W4</strong></td>
+            <td>Jul 4–10</td>
+            <td>Sprint 2</td>
+            <td><strong>Fallback chain + generate.video IPC + Gate G2</strong><br><span style="font:0.5rem var(--font-mono);color:var(--faint)">CogVideoX + Pyramid Flow, auto-fallback by VRAM tier, IPC wiring, end-to-end test. Sprint 2 complete.</span></td>
+            <td>Flash Attention 2 (stretch)</td>
+            <td><strong>Gate week.</strong> Must pass G2. Stretch items drop first.</td>
+          </tr>
+          <tr style="background:rgba(203,166,247,0.06)">
+            <td><strong style="color:var(--accent)">W5</strong></td>
+            <td>Jul 10–17</td>
+            <td>Sprint 3</td>
+            <td><strong>Analysis Queue Manager + Proxy Merge</strong><br><span style="font:0.5rem var(--font-mono);color:var(--faint)">Async job dispatch, sequential model loading, unified .rookmeta merge. STT → objects → faces pipeline.</span></td>
+            <td>Embedding index scaffolding</td>
+            <td>Ship queue + proxy merge only. Embedding index slides to W6.</td>
+          </tr>
+          <tr style="background:rgba(203,166,247,0.04)">
+            <td><strong style="color:var(--accent)">W6</strong></td>
+            <td>Jul 17–24</td>
+            <td>Sprint 3</td>
+            <td><strong>Embedding Index + Edit Plan → Timeline Injection</strong><br><span style="font:0.5rem var(--font-mono);color:var(--faint)">Vector store, candidate ranking, EDL conversion, non-destructive timeline objects. Gate G3. Sprint 3 complete.</span></td>
+            <td>Continuous learning hooks</td>
+            <td>Ship plan injection only. Feedback loop + undo integration slides to W7.</td>
+          </tr>
+          <tr style="background:rgba(249,226,175,0.06)">
+            <td><strong style="color:var(--amber)">W7</strong></td>
+            <td>Jul 24–31</td>
+            <td>Sprint 4</td>
+            <td><strong>7 Audio DSP effects + sync audio</strong><br><span style="font:0.5rem var(--font-mono);color:var(--faint)">Compressor, limiter, expander, noise gate, de-esser, pitch shifter, reverb. wgpu compute + MLT export.</span></td>
+            <td>EDL/AAF import parsers</td>
+            <td>Ship audio DSP only. MusicGen and format support slides to W8.</td>
+          </tr>
+          <tr style="background:rgba(249,226,175,0.04)">
+            <td><strong style="color:var(--amber)">W8</strong></td>
+            <td>Jul 31–Aug 7</td>
+            <td>Sprint 4</td>
+            <td><strong>MusicGen CLI + integration hardening + Gate G4+G5</strong><br><span style="font:0.5rem var(--font-mono);color:var(--faint)">Text-to-music IPC, end-to-end golden path test, error recovery, VRAM stress tests. Sprint 4 complete.</span></td>
+            <td>UI polish (event library, workspace)</td>
+            <td><strong>Gate week.</strong> Hardening takes priority. UI polish drops to parking lot.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- MONTH 1                                              -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <div class="roadmap-phase roadmap-phase--m1">
+    <div class="roadmap-phase__header">
+      <span class="roadmap-phase__month">Month 1</span>
+      <span class="roadmap-phase__title">Media Generation Launch</span>
+      <span class="roadmap-phase__sub">Jun 12 – Jul 10 · 20 work days</span>
+    </div>
+
+    <p style="color:var(--muted);font-size:0.72rem;margin:12px 0 0">
+      Launch the full voice pipeline (design, cloning, library) and Wan 2.2 video generation.
+      Close Mosslanding status/preload methods. Every generator follows the proven CLI subprocess
+      pattern — no new Rust crates, no Python in core.
+    </p>
+
+    <div class="dep-chain">
+      <span class="dep-chain__label">Dep chain</span>
+      <span class="dep-chain__node dep-chain__node--done">generate.narration (live)</span>
+      <span class="dep-chain__arrow">→</span>
+      <span class="dep-chain__node">mosslanding.status</span>
+      <span class="dep-chain__arrow">→</span>
+      <span class="dep-chain__node">generate.voice</span>
+      <span class="dep-chain__arrow">→</span>
+      <span class="dep-chain__node">generate.narration (clone)</span>
+      <span class="dep-chain__arrow">→</span>
+      <span class="dep-chain__node">generate.video</span>
+    </div>
+
+    <div class="sprint-grid">
+      <!-- Sprint 1 -->
+      <div class="sprint-card">
+        <div class="sprint-card__head">
+          <span class="sprint-card__num">1</span>
+          <div class="sprint-card__label">
+            <h4>Voice Pipeline Complete</h4>
+            <p>Week 1–2 · Jun 12 – Jun 26</p>
+          </div>
+          <span class="sprint-card__effort">~4 days</span>
+        </div>
+        <div class="sprint-card__body">
+          <ul class="task-list">
+            <li class="task-item">
+              <span class="task-item__check task-item__check--must">!</span>
+              <div class="task-item__text">
+                <div class="task-item__title">mosslanding.status + mosslanding.preload IPC</div>
+                <div class="task-item__desc">Health-check subprocess: verify venv, GPU, model config. Preload model weights. Follows universal status contract.</div>
+              </div>
+              <span class="task-item__time">2h</span>
+            </li>
+            <li class="task-item">
+              <span class="task-item__check task-item__check--must">!</span>
+              <div class="task-item__text">
+                <div class="task-item__title">generate.voice — Voice Design IPC</div>
+                <div class="task-item__desc">Wire --voice-instruction flag through IPC handler. Natural language → voice profile + optional speech output.</div>
+              </div>
+              <span class="task-item__time">1d</span>
+            </li>
+            <li class="task-item">
+              <span class="task-item__check task-item__check--must">!</span>
+              <div class="task-item__text">
+                <div class="task-item__title">Voice Cloning IPC Passthrough</div>
+                <div class="task-item__desc">Expose --mode clone --reference-audio via generate.narration. CLI already supports it — trivial IPC addition.</div>
+              </div>
+              <span class="task-item__time">1h</span>
+            </li>
+            <li class="task-item">
+              <span class="task-item__check task-item__check--should">~</span>
+              <div class="task-item__text">
+                <div class="task-item__title">Voice Library — Gallery Annotations</div>
+                <div class="task-item__desc">Annotate gallery assets as voice_ref. Query by tag. Cross-project profile reuse. 3 new IPC methods.</div>
+              </div>
+              <span class="task-item__time">1d</span>
+            </li>
+            <li class="task-item">
+              <span class="task-item__check task-item__check--should">~</span>
+              <div class="task-item__text">
+                <div class="task-item__title">Voice Profile Registry</div>
+                <div class="task-item__desc">Save/load designed and cloned voice profiles. JSON registry in Mosslanding venv. Persist across sessions.</div>
+              </div>
+              <span class="task-item__time">0.5d</span>
+            </li>
+            <li class="task-item">
+              <span class="task-item__check task-item__check--could">?</span>
+              <div class="task-item__text">
+                <div class="task-item__title">Voice Continuation (stretch)</div>
+                <div class="task-item__desc">Continue speaking from existing audio clip. CLI supports it — IPC passthrough if time permits.</div>
+              </div>
+              <span class="task-item__time">0.5d</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Sprint 2 -->
+      <div class="sprint-card">
+        <div class="sprint-card__head">
+          <span class="sprint-card__num">2</span>
+          <div class="sprint-card__label">
+            <h4>Video Generation Launch</h4>
+            <p>Week 3–4 · Jun 26 – Jul 10</p>
+          </div>
+          <span class="sprint-card__effort">~8 days</span>
+        </div>
+        <div class="sprint-card__body">
+          <ul class="task-list">
+            <li class="task-item">
+              <span class="task-item__check task-item__check--must">!</span>
+              <div class="task-item__text">
+                <div class="task-item__title">Wan 2.2 CLI Wrapper</div>
+                <div class="task-item__desc">Python CLI at wan-video/src/cli.py. Arg parser, VRAM probe, model selection logic. Follow Mosslanding pattern.</div>
+              </div>
+              <span class="task-item__time">1d</span>
+            </li>
+            <li class="task-item">
+              <span class="task-item__check task-item__check--must">!</span>
+              <div class="task-item__text">
+                <div class="task-item__title">Wan 2.2 T2V Pipeline Integration</div>
+                <div class="task-item__desc">Wire HuggingFace diffusers pipeline. Model download/cache. 720×480 @ 5s benchmark prompts. H.264 export.</div>
+              </div>
+              <span class="task-item__time">2d</span>
+            </li>
+            <li class="task-item">
+              <span class="task-item__check task-item__check--must">!</span>
+              <div class="task-item__text">
+                <div class="task-item__title">Fallback Model Chain</div>
+                <div class="task-item__desc">CogVideoX 6B + Pyramid Flow integration. Auto-fallback by VRAM tier. Test across 8/12/16/24 GB GPUs.</div>
+              </div>
+              <span class="task-item__time">2d</span>
+            </li>
+            <li class="task-item">
+              <span class="task-item__check task-item__check--should">~</span>
+              <div class="task-item__text">
+                <div class="task-item__title">I2V + LoRA Support</div>
+                <div class="task-item__desc">--reference-image flag for image-to-video. --lora-path for style adapters. Test with community LoRAs.</div>
+              </div>
+              <span class="task-item__time">1d</span>
+            </li>
+            <li class="task-item">
+              <span class="task-item__check task-item__check--must">!</span>
+              <div class="task-item__text">
+                <div class="task-item__title">generate.video IPC Wiring</div>
+                <div class="task-item__desc">Add generate.video to Rook methods.rs handler. Test end-to-end: agent → IPC → CLI → import_media → timeline.</div>
+              </div>
+              <span class="task-item__time">1d</span>
+            </li>
+            <li class="task-item">
+              <span class="task-item__check task-item__check--should">~</span>
+              <div class="task-item__text">
+                <div class="task-item__title">wan.status / wan.preload Methods</div>
+                <div class="task-item__desc">Follow universal generator status contract. VRAM probe, model preload, unload. Same pattern as Mosslanding.</div>
+              </div>
+              <span class="task-item__time">0.5d</span>
+            </li>
+            <li class="task-item">
+              <span class="task-item__check task-item__check--could">?</span>
+              <div class="task-item__text">
+                <div class="task-item__title">Flash Attention 2 + xFormers (stretch)</div>
+                <div class="task-item__desc">Profile inference. Enable Flash Attention 2 where supported. Torch.compile exploration. Benchmark vs baseline.</div>
+              </div>
+              <span class="task-item__time">1d</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- MONTH 2                                              -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <div class="roadmap-phase roadmap-phase--m2">
+    <div class="roadmap-phase__header">
+      <span class="roadmap-phase__month">Month 2</span>
+      <span class="roadmap-phase__title">AI Semantic Editing + Feature Completion</span>
+      <span class="roadmap-phase__sub">Jul 10 – Aug 7 · 20 work days</span>
+    </div>
+
+    <p style="color:var(--muted);font-size:0.72rem;margin:12px 0 0">
+      Wire the AI agent's semantic understanding into the timeline. Build the analysis queue
+      that feeds proxy media through STT + object detection + embeddings. Close remaining
+      feature gaps (audio DSP, sync audio, music generation). End state: agent can analyze
+      footage, propose edits, and generate filler media — all through IPC.
+    </p>
+
+    <div class="dep-chain">
+      <span class="dep-chain__label">Dep chain</span>
+      <span class="dep-chain__node dep-chain__node--done">Semantic Schema (done)</span>
+      <span class="dep-chain__arrow">→</span>
+      <span class="dep-chain__node dep-chain__node--done">Event Graph (done)</span>
+      <span class="dep-chain__arrow">→</span>
+      <span class="dep-chain__node dep-chain__node--done">Agent Plan (done)</span>
+      <span class="dep-chain__arrow">→</span>
+      <span class="dep-chain__node">Analysis Queue</span>
+      <span class="dep-chain__arrow">→</span>
+      <span class="dep-chain__node">Timeline Injection</span>
+      <span class="dep-chain__arrow">→</span>
+      <span class="dep-chain__node">Feedback Loop</span>
+    </div>
+
+    <div class="sprint-grid">
+      <!-- Sprint 3 -->
+      <div class="sprint-card">
+        <div class="sprint-card__head">
+          <span class="sprint-card__num">3</span>
+          <div class="sprint-card__label">
+            <h4>AI Semantic Editing Foundation</h4>
+            <p>Week 5–6 · Jul 10 – Jul 24</p>
+          </div>
+          <span class="sprint-card__effort">~8 days</span>
+        </div>
+        <div class="sprint-card__body">
+          <ul class="task-list">
+            <li class="task-item">
+              <span class="task-item__check task-item__check--must">!</span>
+              <div class="task-item__text">
+                <div class="task-item__title">Analysis Queue Manager</div>
+                <div class="task-item__desc">Design queue that loads models sequentially: STT → object detection → face clustering → embeddings. One large model in GPU at a time. Async job dispatch.</div>
+              </div>
+              <span class="task-item__time">2d</span>
+            </li>
+            <li class="task-item">
+              <span class="task-item__check task-item__check--must">!</span>
+              <div class="task-item__text">
+                <div class="task-item__title">Model Output → Semantic Proxy Merge</div>
+                <div class="task-item__desc">Merge STT, object detection, face clustering, and embedding outputs into unified .rookmeta files. Each object references source clip, frame range, timestamp.</div>
+              </div>
+              <span class="task-item__time">1.5d</span>
+            </li>
+            <li class="task-item">
+              <span class="task-item__check task-item__check--must">!</span>
+              <div class="task-item__text">
+                <div class="task-item__title">Embedding Index + Candidate Ranking</div>
+                <div class="task-item__desc">Vector store for visual/audio/textual embeddings. Score events for relevance, quality, emotion. Ranked list per clip or scene.</div>
+              </div>
+              <span class="task-item__time">1.5d</span>
+            </li>
+            <li class="task-item">
+              <span class="task-item__check task-item__check--must">!</span>
+              <div class="task-item__text">
+                <div class="task-item__title">Initial Edit Plan → Timeline Injection</div>
+                <div class="task-item__desc">Convert ranked events into EDL format. Create non-destructive timeline objects from edit plan. Users see full rough cut immediately.</div>
+              </div>
+              <span class="task-item__time">1.5d</span>
+            </li>
+            <li class="task-item">
+              <span class="task-item__check task-item__check--should">~</span>
+              <div class="task-item__text">
+                <div class="task-item__title">Agent Feedback Loop + Undo Integration</div>
+                <div class="task-item__desc">Monitor job completions, update semantic objects. Record agent actions as EditCommands in undo stack. Full rollback support.</div>
+              </div>
+              <span class="task-item__time">1d</span>
+            </li>
+            <li class="task-item">
+              <span class="task-item__check task-item__check--could">?</span>
+              <div class="task-item__text">
+                <div class="task-item__title">Continuous Learning Hooks (stretch)</div>
+                <div class="task-item__desc">Capture user overrides as training signal. Log context, semantic objects, AI decision for each override.</div>
+              </div>
+              <span class="task-item__time">1d</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Sprint 4 -->
+      <div class="sprint-card">
+        <div class="sprint-card__head">
+          <span class="sprint-card__num">4</span>
+          <div class="sprint-card__label">
+            <h4>Music, Audio DSP + Feature Close</h4>
+            <p>Week 7–8 · Jul 24 – Aug 7</p>
+          </div>
+          <span class="sprint-card__effort">~9 days</span>
+        </div>
+        <div class="sprint-card__body">
+          <ul class="task-list">
+            <li class="task-item">
+              <span class="task-item__check task-item__check--must">!</span>
+              <div class="task-item__text">
+                <div class="task-item__title">Audio DSP Effects — 7 Remaining</div>
+                <div class="task-item__desc">Compressor, Limiter, Expander, Noise Gate, De-esser, Pitch Shifter, Reverb. Wire through wgpu compute shaders + MLT export path.</div>
+              </div>
+              <span class="task-item__time">3d</span>
+            </li>
+            <li class="task-item">
+              <span class="task-item__check task-item__check--must">!</span>
+              <div class="task-item__text">
+                <div class="task-item__title">Sync Audio</div>
+                <div class="task-item__desc">Align external audio recordings to video clips using waveform correlation. Auto-sync on import.</div>
+              </div>
+              <span class="task-item__time">1d</span>
+            </li>
+            <li class="task-item">
+              <span class="task-item__check task-item__check--should">~</span>
+              <div class="task-item__text">
+                <div class="task-item__title">MusicGen CLI + generate.music IPC</div>
+                <div class="task-item__desc">Python CLI for MusicGen (small/medium/large). Text-to-music + melody conditioning. BPM/key control. Auto-VRAM model selection.</div>
+              </div>
+              <span class="task-item__time">2.5d</span>
+            </li>
+            <li class="task-item">
+              <span class="task-item__check task-item__check--should">~</span>
+              <div class="task-item__text">
+                <div class="task-item__title">Import Format Support</div>
+                <div class="task-item__desc">EDL and AAF import parsers. Filmstrip export. Proxy media UI for low-res editing workflow.</div>
+              </div>
+              <span class="task-item__time">1.5d</span>
+            </li>
+            <li class="task-item">
+              <span class="task-item__check task-item__check--could">?</span>
+              <div class="task-item__text">
+                <div class="task-item__title">UI Polish — Event Library + Workspace</div>
+                <div class="task-item__desc">Event library panel. Custom/Reset workspace layouts. Accent color picker. New Project button.</div>
+              </div>
+              <span class="task-item__time">1d</span>
+            </li>
+            <li class="task-item">
+              <span class="task-item__check task-item__check--should">~</span>
+              <div class="task-item__text">
+                <div class="task-item__title">Integration Testing + Hardening</div>
+                <div class="task-item__desc">End-to-end tests: voice pipeline, video generation, AI analysis → edit plan → timeline. Error recovery paths. VRAM stress tests.</div>
+              </div>
+              <span class="task-item__time">1d</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- DEFINITION OF DONE                                    -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <section style="margin-bottom:28px">
+    <div class="section-header">
+      <span class="section-header__icon">✅</span>
+      <h2>Definition of Done — Per Sprint</h2>
+      <span class="section-header__badge">Acceptance</span>
+    </div>
+
+    <p style="color:var(--muted);font-size:0.72rem;margin:12px 0 16px">
+      Every sprint has a hard gate. Tasks are not "done" until the gate checklist is satisfied.
+      This prevents the accumulation of "90% done" work that blocks downstream sprints.
+    </p>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px">
+      <!-- Sprint 1 DoD -->
+      <div style="padding:16px;background:rgba(24,24,37,0.5);border:1px solid rgba(116,201,154,0.3);border-radius:12px">
+        <div style="font:700 0.85rem var(--font-serif);color:var(--green);margin-bottom:6px">Sprint 1 · Voice Pipeline</div>
+        <ul style="margin:0;padding:0 0 0 16px;list-style:none">
+          <li style="font:0.54rem/1.6 var(--font-mono);color:var(--muted);margin-bottom:3px"><span style="color:var(--green)">✓</span> mosslanding.status returns {ok, vram_free, model_loaded} in &lt; 500ms</li>
+          <li style="font:0.54rem/1.6 var(--font-mono);color:var(--muted);margin-bottom:3px"><span style="color:var(--green)">✓</span> mosslanding.preload loads Kokoro into GPU, idempotent on second call</li>
+          <li style="font:0.54rem/1.6 var(--font-mono);color:var(--muted);margin-bottom:3px"><span style="color:var(--green)">✓</span> generate.voice produces audio from --voice-instruction</li>
+          <li style="font:0.54rem/1.6 var(--font-mono);color:var(--muted);margin-bottom:3px"><span style="color:var(--green)">✓</span> generate.narration --mode clone works via IPC</li>
+          <li style="font:0.54rem/1.6 var(--font-mono);color:var(--muted);margin-bottom:3px"><span style="color:var(--green)">✓</span> Voice profile persists across sessions (registry JSON)</li>
+          <li style="font:0.54rem/1.6 var(--font-mono);color:var(--muted);margin-bottom:3px"><span style="color:var(--green)">✓</span> Gallery annotations query voice_ref by tag</li>
+          <li style="font:0.54rem/1.6 var(--font-mono);color:var(--muted)"><span style="color:var(--green)">✓</span> All 3 IPC methods respond with structured error envelope</li>
+        </ul>
+        <div style="font:0.5rem var(--font-mono);color:var(--amber);margin-top:10px;padding-top:8px;border-top:1px solid rgba(49,50,68,0.2)">⚠ Defer if tight: Voice continuation (stretch)</div>
+      </div>
+
+      <!-- Sprint 2 DoD -->
+      <div style="padding:16px;background:rgba(24,24,37,0.5);border:1px solid rgba(116,167,255,0.3);border-radius:12px">
+        <div style="font:700 0.85rem var(--font-serif);color:var(--blue);margin-bottom:6px">Sprint 2 · Video Generation</div>
+        <ul style="margin:0;padding:0 0 0 16px;list-style:none">
+          <li style="font:0.54rem/1.6 var(--font-mono);color:var(--muted);margin-bottom:3px"><span style="color:var(--blue)">✓</span> wan-video CLI: --prompt, --duration, --resolution, --output</li>
+          <li style="font:0.54rem/1.6 var(--font-mono);color:var(--muted);margin-bottom:3px"><span style="color:var(--blue)">✓</span> Wan 2.2 generates 720×480 @ 5s H.264 on 24 GB GPU</li>
+          <li style="font:0.54rem/1.6 var(--font-mono);color:var(--muted);margin-bottom:3px"><span style="color:var(--blue)">✓</span> Fallback: CogVideoX (16 GB), Pyramid Flow (8 GB), Ken Burns (&lt; 4 GB)</li>
+          <li style="font:0.54rem/1.6 var(--font-mono);color:var(--muted);margin-bottom:3px"><span style="color:var(--blue)">✓</span> VRAM probe auto-selects model tier, never OOMs</li>
+          <li style="font:0.54rem/1.6 var(--font-mono);color:var(--muted);margin-bottom:3px"><span style="color:var(--blue)">✓</span> generate.video IPC → CLI → import_media → timeline (E2E)</li>
+          <li style="font:0.54rem/1.6 var(--font-mono);color:var(--muted);margin-bottom:3px"><span style="color:var(--blue)">✓</span> wan.status / wan.preload follow universal contract</li>
+          <li style="font:0.54rem/1.6 var(--font-mono);color:var(--muted)"><span style="color:var(--blue)">✓</span> Gate G2 passes: full stack video test</li>
+        </ul>
+        <div style="font:0.5rem var(--font-mono);color:var(--amber);margin-top:10px;padding-top:8px;border-top:1px solid rgba(49,50,68,0.2)">⚠ Defer if tight: I2V + LoRA, Flash Attention 2 (stretch)</div>
+      </div>
+
+      <!-- Sprint 3 DoD -->
+      <div style="padding:16px;background:rgba(24,24,37,0.5);border:1px solid rgba(203,166,247,0.3);border-radius:12px">
+        <div style="font:700 0.85rem var(--font-serif);color:var(--accent);margin-bottom:6px">Sprint 3 · AI Semantic Editing</div>
+        <ul style="margin:0;padding:0 0 0 16px;list-style:none">
+          <li style="font:0.54rem/1.6 var(--font-mono);color:var(--muted);margin-bottom:3px"><span style="color:var(--accent)">✓</span> Analysis queue dispatches jobs sequentially, one model in GPU</li>
+          <li style="font:0.54rem/1.6 var(--font-mono);color:var(--muted);margin-bottom:3px"><span style="color:var(--accent)">✓</span> STT + object detection + face clustering + embeddings merged into .rookmeta</li>
+          <li style="font:0.54rem/1.6 var(--font-mono);color:var(--muted);margin-bottom:3px"><span style="color:var(--accent)">✓</span> Embedding index returns top-k candidates by cosine similarity</li>
+          <li style="font:0.54rem/1.6 var(--font-mono);color:var(--muted);margin-bottom:3px"><span style="color:var(--accent)">✓</span> Edit plan converts to non-destructive timeline objects</li>
+          <li style="font:0.54rem/1.6 var(--font-mono);color:var(--muted);margin-bottom:3px"><span style="color:var(--accent)">✓</span> Agent actions recorded as EditCommands in undo stack</li>
+          <li style="font:0.54rem/1.6 var(--font-mono);color:var(--muted);margin-bottom:3px"><span style="color:var(--accent)">✓</span> Feedback loop: job completion → semantic update → re-plan</li>
+          <li style="font:0.54rem/1.6 var(--font-mono);color:var(--muted)"><span style="color:var(--accent)">✓</span> Gate G3 passes: 10-min video → analysis → plan → timeline</li>
+        </ul>
+        <div style="font:0.5rem var(--font-mono);color:var(--amber);margin-top:10px;padding-top:8px;border-top:1px solid rgba(49,50,68,0.2)">⚠ Defer if tight: Continuous learning hooks (stretch)</div>
+      </div>
+
+      <!-- Sprint 4 DoD -->
+      <div style="padding:16px;background:rgba(24,24,37,0.5);border:1px solid rgba(249,226,175,0.3);border-radius:12px">
+        <div style="font:700 0.85rem var(--font-serif);color:var(--amber);margin-bottom:6px">Sprint 4 · Audio DSP + Music</div>
+        <ul style="margin:0;padding:0 0 0 16px;list-style:none">
+          <li style="font:0.54rem/1.6 var(--font-mono);color:var(--muted);margin-bottom:3px"><span style="color:var(--amber)">✓</span> All 7 audio DSP effects produce audible output on GPU path</li>
+          <li style="font:0.54rem/1.6 var(--font-mono);color:var(--muted);margin-bottom:3px"><span style="color:var(--amber)">✓</span> CPU fallback works for compressor with lookahead</li>
+          <li style="font:0.54rem/1.6 var(--font-mono);color:var(--muted);margin-bottom:3px"><span style="color:var(--amber)">✓</span> Sync audio aligns external WAV within 1 frame of video</li>
+          <li style="font:0.54rem/1.6 var(--font-mono);color:var(--muted);margin-bottom:3px"><span style="color:var(--amber)">✓</span> MusicGen CLI: text-to-music + melody conditioning + BPM control</li>
+          <li style="font:0.54rem/1.6 var(--font-mono);color:var(--muted);margin-bottom:3px"><span style="color:var(--amber)">✓</span> generate.music IPC imports as stereo WAV to timeline</li>
+          <li style="font:0.54rem/1.6 var(--font-mono);color:var(--muted);margin-bottom:3px"><span style="color:var(--amber)">✓</span> EDL + AAF import parsers produce valid timeline tracks</li>
+          <li style="font:0.54rem/1.6 var(--font-mono);color:var(--muted)"><span style="color:var(--amber)">✓</span> Gate G4 + G5 pass: full golden path with no human intervention</li>
+        </ul>
+        <div style="font:0.5rem var(--font-mono);color:var(--amber);margin-top:10px;padding-top:8px;border-top:1px solid rgba(49,50,68,0.2)">⚠ Defer if tight: UI polish (event library, workspace, accent picker)</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- SUCCESS METRICS                                      -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <section>
+    <div class="section-header">
+      <span class="section-header__icon">🎯</span>
+      <h2>Success Metrics — End of Month 2</h2>
+      <span class="section-header__badge">Goals</span>
+    </div>
+
+    <div class="metric-row">
+      <div class="metric-card">
+        <div class="metric-card__value">7/7</div>
+        <div class="metric-card__label">Generators Live (IPC)</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-card__value">30/30</div>
+        <div class="metric-card__label">Effects Complete</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-card__value">100%</div>
+        <div class="metric-card__label">Audio Category Done</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-card__value">6/6</div>
+        <div class="metric-card__label">AI Lanes at 100%</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-card__value">50+</div>
+        <div class="metric-card__label">Tests Passing</div>
+      </div>
+    </div>
+
+    <div class="table-wrap" style="margin-top:12px">
+      <table>
+        <thead><tr><th>Category</th><th>Current</th><th>Month 1 Target</th><th>Month 2 Target</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Generators (IPC methods)</strong></td><td>1 live (narration)</td><td>4 live (narration, voice, clone, video)</td><td>7 live (+ music, soundfx, voice lib)</td></tr>
+          <tr><td><strong>Effects (of 30)</strong></td><td>20 visual working</td><td>23 (+ 3 audio DSP)</td><td>30 all working</td></tr>
+          <tr><td><strong>Audio Features</strong></td><td>92% — sync audio missing</td><td>100% — sync audio done</td><td>100% maintained</td></tr>
+          <tr><td><strong>AI Semantic Lanes</strong></td><td>4/6 at 100%, 2 at 95%</td><td>5/6 at 100%</td><td>6/6 at 100%</td></tr>
+          <tr><td><strong>Import Formats</strong></td><td>62% — basic formats</td><td>75% — EDL, AAF</td><td>85% — filmstrip, proxy UI</td></tr>
+          <tr><td><strong>UI Layout</strong></td><td>80%</td><td>85% — event library</td><td>95% — workspace, accent</td></tr>
+          <tr><td><strong>Tests</strong></td><td>39 passing</td><td>45+ passing</td><td>50+ passing</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- INTEGRATION TEST PLAN                                 -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <section style="margin-bottom:28px">
+    <div class="section-header">
+      <span class="section-header__icon">🧪</span>
+      <h2>Integration Test Plan &mdash; End-to-End Validation</h2>
+      <span class="section-header__badge">QA Gates</span>
+    </div>
+
+    <p style="color:var(--muted);font-size:0.72rem;margin:12px 0 16px">
+      Each month ends with an integration gate. Tests exercise the full stack: agent → IPC → CLI subprocess → media import → MLT timeline → export.
+      Gates are pass/fail — no feature ships without the gate passing.
+    </p>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px">
+      <!-- Gate 1: Month 1 Voice -->
+      <div style="padding:18px;background:rgba(24,24,37,0.5);border:1px solid rgba(249,226,175,0.3);border-radius:12px">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+          <span style="font:700 1.2rem var(--font-serif);color:var(--amber)">G1</span>
+          <span style="font:600 0.75rem var(--font-sans);color:var(--ink)">Voice Pipeline E2E</span>
+          <span style="font:0.48rem var(--font-mono);padding:2px 8px;border-radius:4px;background:var(--amber-bg);color:var(--amber);margin-left:auto">End Week 2</span>
+        </div>
+        <div style="font:0.52rem/1.5 var(--font-mono);color:var(--faint)">
+          <strong>Test:</strong> Agent sends voice design instruction → mosslanding generates profile → agent clones voice from reference audio → narrates script → imports audio to timeline.<br>
+          <strong>Pass criteria:</strong> Voice profile persists across sessions. Clone output matches reference timbre. Imported clip has correct duration and waveform.<br>
+          <strong>VRAM budget:</strong> ≤ 5 GB peak for mosslanding + voice profile.
+        </div>
+      </div>
+
+      <!-- Gate 2: Month 1 Video -->
+      <div style="padding:18px;background:rgba(24,24,37,0.5);border:1px solid rgba(249,226,175,0.3);border-radius:12px">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+          <span style="font:700 1.2rem var(--font-serif);color:var(--amber)">G2</span>
+          <span style="font:600 0.75rem var(--font-sans);color:var(--ink)">Video Generation E2E</span>
+          <span style="font:0.48rem var(--font-mono);padding:2px 8px;border-radius:4px;background:var(--amber-bg);color:var(--amber);margin-left:auto">End Week 4</span>
+        </div>
+        <div style="font:0.52rem/1.5 var(--font-mono);color:var(--faint)">
+          <strong>Test:</strong> Agent requests video from text prompt → wan-video CLI generates → video imported to timeline → export H.264 720p 5s.<br>
+          <strong>Pass criteria:</strong> Fallback chain activates on VRAM probe. CogVideoX generates on 12 GB GPU. Output plays correctly in timeline.<br>
+          <strong>VRAM budget:</strong> Wan 2.2 ≤ 24 GB; CogVideoX ≤ 16 GB; Pyramid ≤ 8 GB.
+        </div>
+      </div>
+
+      <!-- Gate 3: Month 2 AI -->
+      <div style="padding:18px;background:rgba(24,24,37,0.5);border:1px solid rgba(137,180,250,0.3);border-radius:12px">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+          <span style="font:700 1.2rem var(--font-serif);color:var(--blue)">G3</span>
+          <span style="font:600 0.75rem var(--font-sans);color:var(--ink)">AI Edit Pipeline E2E</span>
+          <span style="font:0.48rem var(--font-mono);padding:2px 8px;border-radius:4px;background:var(--blue-bg);color:var(--blue);margin-left:auto">End Week 6</span>
+        </div>
+        <div style="font:0.52rem/1.5 var(--font-mono);color:var(--faint)">
+          <strong>Test:</strong> Import 10-min video → analysis queue processes (STT + objects + faces + embeddings) → agent proposes edit plan → timeline populated with cuts → user adjusts → undo/redo works.<br>
+          <strong>Pass criteria:</strong> Analysis completes in &lt; 5 min (proxy 1 fps). Edit plan contains &ge; 3 candidate segments. Undo rollback returns timeline to pre-plan state.<br>
+          <strong>Quality bar:</strong> At least 1 cut point per 30 seconds of source footage.
+        </div>
+      </div>
+
+      <!-- Gate 4: Month 2 Audio + Music -->
+      <div style="padding:18px;background:rgba(24,24,37,0.5);border:1px solid rgba(137,180,250,0.3);border-radius:12px">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+          <span style="font:700 1.2rem var(--font-serif);color:var(--blue)">G4</span>
+          <span style="font:600 0.75rem var(--font-sans);color:var(--ink)">Audio DSP + Music E2E</span>
+          <span style="font:0.48rem var(--font-mono);padding:2px 8px;border-radius:4px;background:var(--blue-bg);color:var(--blue);margin-left:auto">End Week 8</span>
+        </div>
+        <div style="font:0.52rem/1.5 var(--font-mono);color:var(--faint)">
+          <strong>Test:</strong> All 7 audio DSP effects applied → chain verify (compressor + EQ + reverb) → sync audio from external WAV → MusicGen generates 30s track → all export via MLT.<br>
+          <strong>Pass criteria:</strong> Each DSP effect produces audible difference. Sync audio aligns within 1 frame. MusicGen output imports as stereo WAV.<br>
+          <strong>Latency budget:</strong> Audio DSP chain &lt; 1ms per effect (GPU path). CPU fallback &lt; 5ms.
+        </div>
+      </div>
+
+      <!-- Gate 5: Final Integration -->
+      <div style="padding:18px;background:rgba(24,24,37,0.5);border:1px solid rgba(166,227,161,0.3);border-radius:12px;grid-column:1/-1">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+          <span style="font:700 1.2rem var(--font-serif);color:var(--green)">G5</span>
+          <span style="font:600 0.75rem var(--font-sans);color:var(--ink)">Full Stack Integration — The Golden Path</span>
+          <span style="font:0.48rem var(--font-mono);padding:2px 8px;border-radius:4px;background:var(--green-bg);color:var(--green);margin-left:auto">End Week 8</span>
+        </div>
+        <div style="font:0.52rem/1.5 var(--font-mono);color:var(--faint)">
+          <strong>Golden path test:</strong> Agent receives prompt "Create a 2-minute product demo with voiceover and background music" → design voice → narrate script → analyze b-roll footage → build timeline with AI edit plan → fill gaps with generated video → add music bed → apply audio DSP → export 1080p H.264.<br>
+          <strong>Pass criteria:</strong> Full pipeline completes without human intervention. Output plays in VLC/QuickTime. All media assets tracked in project. Undo stack preserves every agent action.<br>
+          <strong>Stress test:</strong> Run 3x back-to-back to verify no VRAM leaks. Monitor GPU memory before/after. Peak VRAM must not exceed single GPU budget.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- RISKS                                                 -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <section>
+    <div class="section-header">
+      <span class="section-header__icon">⚠️</span>
+      <h2>Risks &amp; Mitigations</h2>
+      <span class="section-header__badge">Tracked</span>
+    </div>
+
+    <div class="risk-grid">
+      <div class="risk-card">
+        <div class="risk-card__header">
+          <span class="risk-card__severity risk-card__severity--high">HIGH</span>
+          <span class="risk-card__title">Wan 2.2 VRAM — 24 GB floor excludes most GPUs</span>
+        </div>
+        <div class="risk-card__desc">Only RTX 3090/4090 and datacenter GPUs can run Wan 2.2 natively. 80%+ of consumer GPUs have ≤16 GB VRAM.</div>
+        <div class="risk-card__mitigation">🛡️ Auto-fallback chain: CogVideoX 6B (16 GB) → Pyramid Flow (8 GB) → Ken Burns still image. Agent never blocks — always has a fallback.</div>
+      </div>
+      <div class="risk-card">
+        <div class="risk-card__header">
+          <span class="risk-card__severity risk-card__severity--high">HIGH</span>
+          <span class="risk-card__title">GPU memory contention — TTS + Video can't coexist</span>
+        </div>
+        <div class="risk-card__desc">Mosslanding (4.2 GB) + Wan 2.2 (24 GB) = 28.2 GB. No single consumer GPU has room for both simultaneously.</div>
+        <div class="risk-card__mitigation">🛡️ Preload/unload protocol. Agent manages GPU like a budget — loads one generator at a time, unloads when done. mosslanding.unload frees 4.2 GB in <1s.</div>
+      </div>
+      <div class="risk-card">
+        <div class="risk-card__header">
+          <span class="risk-card__severity risk-card__severity--med">MEDIUM</span>
+          <span class="risk-card__title">Python venv fragility across systems</span>
+        </div>
+        <div class="risk-card__desc">Different CUDA versions, PyTorch builds, system Python conflicts. What works on Arch may break on Ubuntu or macOS.</div>
+        <div class="risk-card__mitigation">🛡️ mosslanding.status probes venv health at session start. Clear error messages with fix commands. Each generator has a setup.sh that creates a known-good venv.</div>
+      </div>
+      <div class="risk-card">
+        <div class="risk-card__header">
+          <span class="risk-card__severity risk-card__severity--med">MEDIUM</span>
+          <span class="risk-card__title">Analysis queue serialization overhead</span>
+        </div>
+        <div class="risk-card__desc">Running STT → object detection → embeddings sequentially on long videos (1hr+) could take 30+ minutes. Agent idle during analysis.</div>
+        <div class="risk-card__mitigation">🛡️ Proxy media + frame sampling. Analyze keyframes at 1 fps, not every frame. Queue reports progress. Agent can begin planning with partial results.</div>
+      </div>
+      <div class="risk-card">
+        <div class="risk-card__header">
+          <span class="risk-card__severity risk-card__severity--low">LOW</span>
+          <span class="risk-card__title">MusicGen quality inconsistency</span>
+        </div>
+        <div class="risk-card__desc">Text-to-music models sometimes produce generic or repetitive output. Musical structure (ABAB) not guaranteed.</div>
+        <div class="risk-card__mitigation">🛡️ Crossfade stitching for longer tracks. Melody conditioning for structural guidance. Agent regenerates with varied seed if output is poor.</div>
+      </div>
+      <div class="risk-card">
+        <div class="risk-card__header">
+          <span class="risk-card__severity risk-card__severity--low">LOW</span>
+          <span class="risk-card__title">Audio DSP shader complexity</span>
+        </div>
+        <div class="risk-card__desc">7 audio effects need wgpu compute shaders. Audio DSP in GPU is less mature than visual effects. Latency constraints are tighter.</div>
+        <div class="risk-card__mitigation">🛡️ CPU fallback for complex DSP (compressor with lookahead). GPU for parallelizable effects (reverb, chorus). MLT export path already handles all 7.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- PARKING LOT                                          -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <section>
+    <div class="section-header">
+      <span class="section-header__icon">🅿️</span>
+      <h2>Parking Lot — Deferred Beyond Month 2</h2>
+      <span class="section-header__badge">Post-Aug 7</span>
+    </div>
+
+    <p style="color:var(--muted);font-size:0.72rem;margin:8px 0 16px">
+      These are explicitly deferred — either large multi-week efforts or low-priority polish items. None block the Month 1–2 deliverables.
+    </p>
+
+    <div class="parking-lot-item">
+      <span class="parking-lot-item__icon">🧩</span>
+      <span class="parking-lot-item__name">Plugins — WASM Host + OFX Bridge</span>
+      <span class="parking-lot-item__effort">4–6 weeks</span>
+      <span class="parking-lot-item__when">P2 · Q4 2026</span>
+    </div>
+    <div class="parking-lot-item">
+      <span class="parking-lot-item__icon">🔊</span>
+      <span class="parking-lot-item__name">generate.soundfx — AudioLDM 2 IPC</span>
+      <span class="parking-lot-item__effort">2–3 days</span>
+      <span class="parking-lot-item__when">P3 · Post Month 2</span>
+    </div>
+    <div class="parking-lot-item">
+      <span class="parking-lot-item__icon">📐</span>
+      <span class="parking-lot-item__name">Distort / Corner Pin + Stabilization</span>
+      <span class="parking-lot-item__effort">3–5 days</span>
+      <span class="parking-lot-item__when">P2 · Post Month 2</span>
+    </div>
+    <div class="parking-lot-item">
+      <span class="parking-lot-item__icon">🎞️</span>
+      <span class="parking-lot-item__name">Frame Blending Visual Effect (Retiming)</span>
+      <span class="parking-lot-item__effort">1–2 days</span>
+      <span class="parking-lot-item__when">P2 · Post Month 2</span>
+    </div>
+    <div class="parking-lot-item">
+      <span class="parking-lot-item__icon">📝</span>
+      <span class="parking-lot-item__name">CEA-608 Closed Caption Export</span>
+      <span class="parking-lot-item__effort">1–2 days</span>
+      <span class="parking-lot-item__when">P2 · Post Month 2</span>
+    </div>
+    <div class="parking-lot-item">
+      <span class="parking-lot-item__icon">♿</span>
+      <span class="parking-lot-item__name">VoiceOver Accessibility (macOS)</span>
+      <span class="parking-lot-item__effort">2–3 days</span>
+      <span class="parking-lot-item__when">P2 · macOS-only</span>
+    </div>
+    <div class="parking-lot-item">
+      <span class="parking-lot-item__icon">📂</span>
+      <span class="parking-lot-item__name">New Project Button + Magnetic Timeline Toggle</span>
+      <span class="parking-lot-item__effort">0.5 day</span>
+      <span class="parking-lot-item__when">P3 · Quick wins</span>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- ARCHITECTURE INTEGRITY + NON-GOALS                    -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <section style="margin-bottom:28px">
+    <div class="section-header">
+      <span class="section-header__icon">🧬</span>
+      <h2>Architecture Integrity &mdash; What Does NOT Change</h2>
+      <span class="section-header__badge">Non-Goals</span>
+    </div>
+
+    <p style="color:var(--muted);font-size:0.72rem;margin:12px 0 16px">
+      This roadmap is deliberately constrained. The 5-crate architecture is frozen — no new Rust crates,
+      no Python in core, no schema migrations, no protocol rewrites. Everything below is out of scope
+      for Month 1–2. Saying "no" here is as important as the "yes" above.
+    </p>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px">
+      <div style="padding:16px;background:rgba(24,24,37,0.4);border:1px solid rgba(49,50,68,0.25);border-radius:10px">
+        <div style="font:600 0.68rem var(--font-sans);color:var(--muted);margin-bottom:4px">🚫 New Rust Crates</div>
+        <div style="font:0.52rem/1.4 var(--font-mono);color:var(--faint)">Zero. The 5 existing crates (rook, rook-ipc, rook-mlt, rook-render, rook-wgpu) cover every feature. New capability ships as generators — Python venvs outside core.</div>
+      </div>
+      <div style="padding:16px;background:rgba(24,24,37,0.4);border:1px solid rgba(49,50,68,0.25);border-radius:10px">
+        <div style="font:600 0.68rem var(--font-sans);color:var(--muted);margin-bottom:4px">🐍 Python in Core</div>
+        <div style="font:0.52rem/1.4 var(--font-mono);color:var(--faint)">Python lives exclusively in isolated venvs, called via CLI subprocess. Core never imports Python. Crash in a venv never touches Rust memory.</div>
+      </div>
+      <div style="padding:16px;background:rgba(24,24,37,0.4);border:1px solid rgba(49,50,68,0.25);border-radius:10px">
+        <div style="font:600 0.68rem var(--font-sans);color:var(--muted);margin-bottom:4px">📐 IPC Protocol Rewrite</div>
+        <div style="font:0.52rem/1.4 var(--font-mono);color:var(--faint)">Binary protocol is stable. New methods extend the existing handler enum. No wire-format changes. Backward-compatible with all existing clients.</div>
+      </div>
+      <div style="padding:16px;background:rgba(24,24,37,0.4);border:1px solid rgba(49,50,68,0.25);border-radius:10px">
+        <div style="font:600 0.68rem var(--font-sans);color:var(--muted);margin-bottom:4px">🗄️ Schema Migrations</div>
+        <div style="font:0.52rem/1.4 var(--font-mono);color:var(--faint)">Project file format is stable. New metadata fields (voice profiles, embeddings, analysis results) are additive — they extend, never break.</div>
+      </div>
+      <div style="padding:16px;background:rgba(24,24,37,0.4);border:1px solid rgba(49,50,68,0.25);border-radius:10px">
+        <div style="font:600 0.68rem var(--font-sans);color:var(--muted);margin-bottom:4px">🌐 Web / Cloud / SaaS</div>
+        <div style="font:0.52rem/1.4 var(--font-mono);color:var(--faint)">Rook is a local desktop application. No servers, no cloud rendering, no browser-based UI. IPC is Unix-domain-sockets — same machine only.</div>
+      </div>
+      <div style="padding:16px;background:rgba(24,24,37,0.4);border:1px solid rgba(49,50,68,0.25);border-radius:10px">
+        <div style="font:600 0.68rem var(--font-sans);color:var(--muted);margin-bottom:4px">🌍 Localization (i18n)</div>
+        <div style="font:0.52rem/1.4 var(--font-mono);color:var(--faint)">UI strings are English-only. i18n infrastructure (gettext/flo] fluent) is a post-Month-2 effort. No translation keys, no locale detection.</div>
+      </div>
+      <div style="padding:16px;background:rgba(24,24,37,0.4);border:1px solid rgba(49,50,68,0.25);border-radius:10px">
+        <div style="font:600 0.68rem var(--font-sans);color:var(--muted);margin-bottom:4px">🔐 DRM / Content Protection</div>
+        <div style="font:0.52rem/1.4 var(--font-mono);color:var(--faint)">No Widevine, no FairPlay, no HDCP. Media import handles unencrypted files only. DRM'd content support is a separate initiative.</div>
+      </div>
+      <div style="padding:16px;background:rgba(24,24,37,0.4);border:1px solid rgba(49,50,68,0.25);border-radius:10px">
+        <div style="font:600 0.68rem var(--font-sans);color:var(--muted);margin-bottom:4px">📱 Mobile / Tablet</div>
+        <div style="font:0.52rem/1.4 var(--font-mono);color:var(--faint)">Desktop only (Linux primary). No iOS, no Android, no iPad. wgpu targets Vulkan/Metal/DX12 — mobile GPU APIs are not in scope.</div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    <p>🎬 Rook · 2-Month Development Roadmap · 2026.06.12 → 2026.08.07</p>
+    <p>Month 1: Voice pipeline + Video generation launch · Month 2: AI semantic editing + Audio DSP + Music</p>
+  </footer>
+
+</main>
+
+<script>
+(function() {
+  /* ── Scroll-triggered card animations ── */
+  const cardObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.style.opacity = '1';
+        cardObserver.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.2 });
+
+  document.querySelectorAll('.sprint-card, .risk-card').forEach(card => {
+    card.style.opacity = '0';
+    card.style.transition = 'opacity 0.5s var(--ease-out-expo)';
+    cardObserver.observe(card);
+  });
+
+  /* ── Ripple effect on timeline bar ── */
+  document.querySelector('.timeline-bar').addEventListener('click', function(e) {
+    const ripple = document.createElement('span');
+    const rect = this.getBoundingClientRect();
+    ripple.style.cssText = 'position:absolute;border-radius:50%;background:rgba(203,166,247,0.15);width:20px;height:20px;left:' + (e.clientX - rect.left - 10) + 'px;top:' + (e.clientY - rect.top - 10) + 'px;animation:ripple-out 0.6s ease-out forwards;pointer-events:none;z-index:0';
+    this.style.position = 'relative';
+    this.style.overflow = 'hidden';
+    this.appendChild(ripple);
+    setTimeout(function() { ripple.remove(); }, 600);
+  });
+
+  var rippleStyle = document.createElement('style');
+  rippleStyle.textContent = '@keyframes ripple-out { to { transform:scale(30); opacity:0; } }';
+  document.head.appendChild(rippleStyle);
+})();
+</script>
+</body>
+</html>

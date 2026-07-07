@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>S14 — FCP Layout — Rook</title>
+<link rel="stylesheet" href="../css/rook.css">
+</head>
+<body>
+<main class="page">
+
+  <nav class="site-nav">
+    <a href="../index.html" class="site-nav__logo">🎬 Rook</a>
+    <div class="site-nav__links">
+      <a href="../index.html">Dashboard</a>
+      <a href="sessions.html">Sessions</a>
+      <a href="s15-blade.html">S15</a>
+      <a href="s14-layout.html" class="active">S14</a>
+      <a href="s13-perf.html">S13</a>
+    </div>
+  </nav>
+
+  <p class="eyebrow">Session 14 — 2026‑06‑08</p>
+  <h1>FCP-Style Workspace Layout — Preview Sacred, VU Meter to Bottom Strip</h1>
+  <p class="section-note">
+    The preview window was repeatedly blocked by tool panels competing for space. Session 14
+    restructures to Final Cut Pro's three-column model and evicts the VU meter from any panel
+    that touches the preview's width or height.
+  </p>
+
+  <h3>🏗 Layout Architecture</h3>
+  <div class="card-grid">
+    <div class="card"><h4>Before — single right panel, tabbed</h4><p>Inspector · Events · Gallery · Plugins · VU Meter · Multicam all shared one right <code>SidePanel</code>. <code>show_vu_meter: true</code> forced the panel permanently visible (−240 px from preview width).</p></div>
+    <div class="card"><h4>After — FCP three-column + bottom VU strip</h4><p><strong>Left</strong>: Event Library + Gallery (220 px). <strong>Right</strong>: Inspector · Plugins · Multicam only. <strong>Bottom</strong>: <code>vu_strip</code> panel (72 px, off by default) sits above timeline. <strong>Center</strong>: preview owns every remaining pixel.</p></div>
+    <div class="card"><h4>Why bottom strip, not right panel</h4><p>egui <code>TopBottomPanel</code> allocates <em>height</em> from window edges — never reduces preview <em>width</em>. Audio meters in bottom strip identical to FCP's audio meter location.</p></div>
+  </div>
+
+  <div class="table-wrap" style="margin-top:16px"><table><thead><tr><th>Change</th><th>File</th><th>Detail</th><th>Status</th></tr></thead><tbody>
+    <tr><td><strong>Add <code>LeftTab</code> enum + left browser panel</strong></td><td><code>app.rs</code></td><td>New <code>SidePanel::left("left_browser")</code> — Event Library + Gallery tabs</td><td><span class="done">✅</span></td></tr>
+    <tr><td><strong>Remove <code>RightTab::VuMeter</code> + Events + Gallery from right</strong></td><td><code>app.rs</code></td><td><code>RightTab</code> now: Inspector · Plugins · Multicam only</td><td><span class="done">✅</span></td></tr>
+    <tr><td><strong>VU meter → <code>TopBottomPanel::bottom("vu_strip")</code></strong></td><td><code>app.rs</code></td><td>72 px fixed strip above timeline; defaults <code>false</code></td><td><span class="done">✅</span></td></tr>
+    <tr><td><strong>Remove <code>show_vu_meter</code> from <code>show_right</code> condition</strong></td><td><code>app.rs</code></td><td>Right panel only opens for Inspector / Plugins / Multicam</td><td><span class="done">✅</span></td></tr>
+    <tr><td><strong>Remove preview banner</strong></td><td><code>app.rs</code></td><td>Deleted colored_label — viewer fills full CentralPanel</td><td><span class="done">✅</span></td></tr>
+    <tr><td><strong>Update workspace presets + View menu</strong></td><td><code>app.rs</code></td><td>Audio preset: Inspector + VU strip; Events/Gallery route to left panel</td><td><span class="done">✅</span></td></tr>
+  </tbody></table></div>
+
+  <p style="margin-top:14px;font:13px/1.6 var(--font-serif);color:var(--muted);font-style:italic;max-width:70ch">
+    The preview monitor is now structurally protected — no panel that steals width from the viewer
+    can be triggered by audio import or any automatic state change.
+  </p>
+
+  <footer class="site-footer">
+    <p>🎬 Rook · Session 14 — FCP Layout · 2026.06.08</p>
+    <p><a href="sessions.html">← All Sessions</a> · <a href="s13-perf.html">S13 →</a></p>
+  </footer>
+
+</main>
+</body>
+</html>

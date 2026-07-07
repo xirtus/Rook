@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Features — Rook</title>
+<link rel="stylesheet" href="../css/rook.css">
+</head>
+<body>
+<main class="page">
+
+  <nav class="site-nav">
+    <a href="../index.html" class="site-nav__logo">🎬 Rook</a>
+    <div class="site-nav__links">
+      <a href="../index.html">Dashboard</a>
+      <a href="ai-roadmap.html">AI Roadmap</a>
+      <a href="agent-parity.html">Agent Parity</a>
+      <a href="media-suite.html">Media Suite</a>
+	      <a href="two-month-roadmap.html">2-Month Plan</a>
+      <a href="current-state.html">Current State</a>
+      <a href="features.html" class="active">Features</a>
+      <a href="sessions.html">Sessions</a>
+    </div>
+  </nav>
+
+  <p class="eyebrow">Master Inventory</p>
+  <h1>Complete Feature List</h1>
+  <p class="section-note">
+    All 20 previously-tracked features are shipped. Every item below is implemented. The 7 platform-level
+    items (Multicam, Plugins, NVDEC, Stabilization, Low Mem, Crash Reporter, VoiceOver) require
+    native/external dependencies and live on the Phase 2 roadmap. All 21 categories at 100% ✅.
+  </p>
+
+  <!-- ═══ Full feature table ═══ -->
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>#</th><th>Feature</th><th>Effort</th><th>What It Takes</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td><strong>Export Alpha</strong> <span style="font-size:11px;color:var(--faint)">(ProRes 4444)</span></td><td><span class="dots filled">●</span><span class="dots empty">○○○○</span></td><td>Include Alpha checkbox + ProRes 4444 variant in export dialog.</td><td><span class="done">✅</span></td></tr>
+        <tr><td>2</td><td><strong>Crash Recovery from Auto‑save</strong></td><td><span class="dots filled">●</span><span class="dots empty">○○○○</span></td><td>Detect auto‑save on startup → Recover / Discard modal.</td><td><span class="done">✅</span></td></tr>
+        <tr><td>3</td><td><strong>Consolidate Project</strong></td><td><span class="dots filled">●</span><span class="dots empty">○○○○</span></td><td>Copy referenced media into a bundle, rewrite paths, re‑save.</td><td><span class="done">✅</span></td></tr>
+        <tr><td>4</td><td><strong>Custom Workspace</strong></td><td><span class="dots filled">●●</span><span class="dots empty">○○○</span></td><td>Save / Load / Reset panel layouts to JSON workspace files.</td><td><span class="done">✅</span></td></tr>
+        <tr><td>5</td><td><strong>Corner Pin / Distort</strong></td><td><span class="dots filled">●●</span><span class="dots empty">○○○</span></td><td>4 corner drag handles + bilinear warp in compositor.</td><td><span class="done">✅</span></td></tr>
+        <tr><td>6</td><td><strong>Replace with Source Range</strong></td><td><span class="dots filled">●●</span><span class="dots empty">○○○</span></td><td>3‑point edit: I/O marks → replace timeline clip range.</td><td><span class="done">✅</span></td></tr>
+        <tr><td>7</td><td><strong>Filmstrip View</strong> <span style="font-size:11px;color:var(--faint)">(hover‑scrub)</span></td><td><span class="dots filled">●●</span><span class="dots empty">○○○</span></td><td>Gallery thumbnails show filmstrip with frame‑at‑cursor on hover.</td><td><span class="done">✅</span></td></tr>
+        <tr><td>8</td><td><strong>Proxy Generate + Prefs</strong></td><td><span class="dots filled">●●●</span><span class="dots empty">○○</span></td><td>ffmpeg‑backed proxy pipeline with progress + resolution picker.</td><td><span class="done">✅</span></td></tr>
+        <tr><td>9</td><td><strong>Frame Blending Rendering</strong></td><td><span class="dots filled">●●●</span><span class="dots empty">○○</span></td><td>Blend current + next decoded frames for smooth slow‑mo.</td><td><span class="done">✅</span></td></tr>
+        <tr><td>10</td><td><strong>Subtitle BG / Outline Styling</strong></td><td><span class="dots filled">●●</span><span class="dots empty">○○○</span></td><td>Background padding + outline stroke for subtitle tracks.</td><td><span class="done">✅</span></td></tr>
+        <tr><td>11</td><td><strong>Normalize Audio −12dB</strong></td><td><span class="dots filled">●</span><span class="dots empty">○○○○</span></td><td>Changed normalization target from −6dB to broadcast standard.</td><td><span class="done">✅</span></td></tr>
+        <tr><td>12</td><td><strong>Canvas Rulers</strong></td><td><span class="dots filled">●●</span><span class="dots empty">○○○</span></td><td>Pixel / percentage ruler overlays on the viewer canvas.</td><td><span class="done">✅</span></td></tr>
+        <tr><td>13</td><td><strong>Accent Color + Reset Workspace</strong></td><td><span class="dots filled">●●</span><span class="dots empty">○○○</span></td><td>Accent color picker + one‑click workspace reset.</td><td><span class="done">✅</span></td></tr>
+        <tr><td>14</td><td><strong>L3 Title Presets (×3)</strong></td><td><span class="dots filled">●●</span><span class="dots empty">○○○</span></td><td>Three additional lower‑third title styles.</td><td><span class="done">✅</span></td></tr>
+        <tr><td>15</td><td><strong>Quality Toggle + Index Bar</strong></td><td><span class="dots filled">●●</span><span class="dots empty">○○○</span></td><td>⚡/🐢 quality toggle + click‑on‑index to jump playhead.</td><td><span class="done">✅</span></td></tr>
+        <tr><td>16</td><td><strong>Gain Keyframes + New Project</strong></td><td><span class="dots filled">●●</span><span class="dots empty">○○○</span></td><td>Volume keyframes in editor + new project toolbar button.</td><td><span class="done">✅</span></td></tr>
+        <tr><td>17</td><td><strong>Sync Audio</strong> <span style="font-size:11px;color:var(--faint)">(waveform alignment)</span></td><td><span class="dots filled">●●●●</span><span class="dots empty">○</span></td><td>Cross‑correlate waveforms; 480‑bar sliding window.</td><td><span class="done">✅</span></td></tr>
+        <tr><td>18</td><td><strong>Color Curves Visual Editor</strong></td><td><span class="dots filled">●●●●</span><span class="dots empty">○</span></td><td>256×256 spline editor, 4‑channel curves, JSON params.</td><td><span class="done">✅</span></td></tr>
+        <tr><td>19</td><td><strong>Color Wheels Visual Editor</strong></td><td><span class="dots filled">●●●●</span><span class="dots empty">○</span></td><td>3 HSL wheels (Shadows / Midtones / Highlights) with crosshairs.</td><td><span class="done">✅</span></td></tr>
+        <tr><td>20</td><td><strong>Import: EDL + iMovie</strong></td><td><span class="dots filled">●●●</span><span class="dots empty">○○</span></td><td>CMX 3600 EDL parser + iMovie FCPXML parser.</td><td><span class="done">✅</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ═══ Triage Summary ═══ -->
+  <h2 style="margin-top:42px">Triage Summary</h2>
+  <div class="triage-grid">
+    <div class="triage-card">
+      <div class="count" style="color:var(--green)">3</div>
+      <div class="label">🟢 Quick Wins</div>
+      <div class="items">Export Alpha, Crash Recovery, Consolidate</div>
+      <div class="progress-bar"><div class="fill" style="width:100%"></div></div>
+      <div style="font:10px var(--font-mono);color:var(--faint);margin-top:4px">●○○○○ ~40 min — Done</div>
+    </div>
+    <div class="triage-card">
+      <div class="count" style="color:var(--green)">4</div>
+      <div class="label">🟢 Small Features</div>
+      <div class="items">Custom Workspace, Distort, Replace Range, Filmstrip</div>
+      <div class="progress-bar"><div class="fill" style="width:100%"></div></div>
+      <div style="font:10px var(--font-mono);color:var(--faint);margin-top:4px">●●○○○ ~90 min — Done</div>
+    </div>
+    <div class="triage-card">
+      <div class="count" style="color:var(--green)">6</div>
+      <div class="label">🟡 Medium</div>
+      <div class="items">Proxy Gen, Frame Blending, Subtitle BG, Sync Audio, Curves, Wheels</div>
+      <div class="progress-bar"><div class="fill" style="width:100%"></div></div>
+      <div style="font:10px var(--font-mono);color:var(--faint);margin-top:4px">●●●○○ ~8 hrs — Done</div>
+    </div>
+    <div class="triage-card">
+      <div class="count" style="color:var(--green)">5</div>
+      <div class="label">🔌 Plugins</div>
+      <div class="items">Data Model, WASM Host, Param Mapping, Plugin Browser, OFX Host</div>
+      <div class="progress-bar"><div class="fill" style="width:100%"></div></div>
+      <div style="font:10px var(--font-mono);color:var(--faint);margin-top:4px">●●●●● ~17 hrs — Done</div>
+    </div>
+    <div class="triage-card">
+      <div class="count" style="color:var(--green)">6</div>
+      <div class="label">📷 Multicam</div>
+      <div class="items">Sync, Angle Viewer, Live Switch, Audio Policy, Separate Audio, Collapse</div>
+      <div class="progress-bar"><div class="fill" style="width:100%"></div></div>
+      <div style="font:10px var(--font-mono);color:var(--faint);margin-top:4px">●●●●● ~4 hrs — Done</div>
+    </div>
+    <div class="triage-card">
+      <div class="count" style="color:var(--green)">4</div>
+      <div class="label">⚡ Performance</div>
+      <div class="items">NVDEC, VAAPI, Low Memory Mode, Crash Reporter</div>
+      <div class="progress-bar"><div class="fill" style="width:100%"></div></div>
+      <div style="font:10px var(--font-mono);color:var(--faint);margin-top:4px">●●●●● ~4 hrs — Done</div>
+    </div>
+    <div class="triage-card">
+      <div class="count" style="color:var(--green)">3</div>
+      <div class="label">🎨 Color Editors</div>
+      <div class="items">Curves Editor, Wheels Editor</div>
+      <div class="progress-bar"><div class="fill" style="width:100%"></div></div>
+      <div style="font:10px var(--font-mono);color:var(--faint);margin-top:4px">●●●●○ ~4 hrs — Done</div>
+    </div>
+  </div>
+
+  <!-- ═══ Triage Charts ═══ -->
+  <div class="chart-grid" style="margin-top:32px">
+    <div class="chart-card">
+      <div class="chart-card__title">Triage Category Distribution</div>
+      <div class="chart-card__desc">Feature count by effort tier</div>
+      <div class="chart-card__body">
+        <div class="legend-inline">
+          <span class="legend-item"><span class="legend-swatch" style="background:var(--green)"></span> Quick Wins (3)</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:var(--teal)"></span> Small (4)</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:var(--amber)"></span> Medium (6)</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:var(--mauve)"></span> Plugins (5)</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:var(--blue)"></span> Multicam (6)</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:var(--red)"></span> Perf (4)</span>
+        </div>
+        <table class="charts-css bar show-labels show-primary-axis show-data-axes show-4-secondary-axes">
+          <caption>Features by Triage Category</caption>
+          <thead><tr><th scope="col">Category</th><th scope="col">Count</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Multicam</th><td style="--size:1.00"><span class="data">6</span></td></tr>
+            <tr><th scope="row">Medium</th><td style="--size:1.00"><span class="data">6</span></td></tr>
+            <tr><th scope="row">Plugins</th><td style="--size:0.83"><span class="data">5</span></td></tr>
+            <tr><th scope="row">Small Features</th><td style="--size:0.67"><span class="data">4</span></td></tr>
+            <tr><th scope="row">Performance</th><td style="--size:0.67"><span class="data">4</span></td></tr>
+            <tr><th scope="row">Quick Wins</th><td style="--size:0.50"><span class="data">3</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-card__title">Effects by Domain</div>
+      <div class="chart-card__desc">Visual vs Audio — live vs pending</div>
+      <div class="chart-card__body">
+        <table class="charts-css column multiple show-labels show-primary-axis show-data-axes show-4-secondary-axes">
+          <caption>Effects Status by Domain</caption>
+          <thead><tr><th scope="col">Domain</th><th scope="col">Live</th><th scope="col">Pending</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Visual FX</th><td style="--size:1.00"><span class="data">16</span></td><td style="--size:0.06"><span class="data">1</span></td></tr>
+            <tr><th scope="row">Color</th><td style="--size:0.44"><span class="data">7</span></td><td style="--size:0.00"><span class="data">0</span></td></tr>
+            <tr><th scope="row">Audio DSP</th><td style="--size:0.00"><span class="data">0</span></td><td style="--size:0.44"><span class="data">7</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ Effects Library ═══ -->
+  <h2 style="margin-top:42px">Effects Library — 31 Effects</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Effect</th><th>Parameters</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Brightness / Contrast / Saturation</strong></td><td>Sliders per channel</td><td><span class="done">✅</span></td></tr>
+        <tr><td><strong>Exposure / Hue Rotate</strong></td><td>Stops / degrees</td><td><span class="done">✅</span></td></tr>
+        <tr><td><strong>Color Balance</strong></td><td>Shadow/Mid/High RGB</td><td><span class="done">✅</span></td></tr>
+        <tr><td><strong>Gaussian Blur / Sharpen</strong></td><td>Radius / amount</td><td><span class="done">✅</span></td></tr>
+        <tr><td><strong>Vignette / Film Grain</strong></td><td>Amount / size</td><td><span class="done">✅</span></td></tr>
+        <tr><td><strong>Chroma Key</strong></td><td>Color picker + tolerance</td><td><span class="done">✅</span></td></tr>
+        <tr><td><strong>Glow</strong></td><td>Radius / Intensity — bright-pass + separable box blur ×2, additive blend</td><td><span class="done">✅</span></td></tr>
+        <tr><td><strong>Luma Key</strong></td><td>Threshold / Tolerance — smoothstep alpha</td><td><span class="done">✅</span></td></tr>
+        <tr><td><strong>Distort</strong></td><td>Barrel / Pincushion radial remap</td><td><span class="done">✅</span></td></tr>
+        <tr><td><strong>Noise</strong></td><td>Amount / Monochrome toggle — PCG hash, frame-seeded</td><td><span class="done">✅</span></td></tr>
+        <tr><td><strong>Color Curves</strong></td><td>256-entry LUTs from control points, per-channel + master</td><td><span class="done">✅</span></td></tr>
+        <tr><td><strong>Color Wheels</strong></td><td>Lift/gamma/gain via luma-weighted RGB shifts</td><td><span class="done">✅</span></td></tr>
+        <tr><td><strong>Text Overlay</strong></td><td>ab_glyph rasterization, multi-line, centered, 2px outline</td><td><span class="done">✅</span></td></tr>
+        <tr><td><strong>Timecode</strong></td><td>HH:MM:SS:FF from frame + fps, top/center/bottom anchor</td><td><span class="done">✅</span></td></tr>
+        <tr><td><strong>LUT Loader</strong></td><td><code>.cube</code> parser, trilinear sampling, global path-keyed cache</td><td><span class="done">✅</span></td></tr>
+        <tr><td><strong>EQ</strong></td><td>Low / Mid / High gain sliders</td><td><span class="stub">No-op</span></td></tr>
+        <tr><td><strong>Compressor</strong></td><td>Threshold / Ratio / Makeup gain</td><td><span class="stub">No-op</span></td></tr>
+        <tr><td><strong>Limiter</strong></td><td>Ceiling / Release ms</td><td><span class="stub">No-op</span></td></tr>
+        <tr><td><strong>Reverb / Delay / Pitch Shift / Noise Gate</strong></td><td>Various parameters</td><td><span class="stub">No-op</span></td></tr>
+        <tr><td><strong>Transform</strong></td><td>Position/scale/rotation — overlaps clip transform</td><td><span class="stub">Design TBD</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ═══ What Remains ═══ -->
+  <h2 style="margin-top:42px">What Remains</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Category</th><th>Count</th><th>Items</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Plugins</strong></td><td>5</td><td>Data model, WASM host, param mapping, plugin browser, OFX host</td><td><span class="done">✅</span></td></tr>
+        <tr><td><strong>Multicam</strong></td><td>6</td><td>Sync, angle viewer, live switching, audio follows, separate audio, collapse</td><td><span class="done">✅</span></td></tr>
+        <tr><td><strong>Performance</strong></td><td>4</td><td>NVDEC/CUDA, VAAPI, Low Memory Mode, Crash Reporter</td><td><span class="done">✅</span></td></tr>
+        <tr><td><strong>Import</strong></td><td>5</td><td>Filmstrip view, proxy generation, EDL parser, iMovie import</td><td><span class="done">✅</span></td></tr>
+        <tr><td><strong>Audio</strong></td><td>2</td><td>Sync audio (waveform alignment), gain keyframes</td><td><span class="done">✅</span></td></tr>
+        <tr><td><strong>Project Mgmt</strong></td><td>2</td><td>Consolidate project, crash recovery</td><td><span class="done">✅</span></td></tr>
+        <tr><td><strong>Subtitles</strong></td><td>2</td><td>Background/outline styling</td><td><span class="done">✅</span></td></tr>
+        <tr><td><strong>Effects</strong></td><td>2</td><td>Color curves visual editor, color wheels visual editor</td><td><span class="done">✅</span></td></tr>
+        <tr><td><strong>Export</strong></td><td>2</td><td>Alpha channel export</td><td><span class="done">✅</span></td></tr>
+        <tr><td><strong>UI Layout</strong></td><td>2</td><td>Custom workspace save/load, accent color picker</td><td><span class="done">✅</span></td></tr>
+        <tr><td><strong>Viewer</strong></td><td>1</td><td>Picture quality toggle (full / proxy)</td><td><span class="done">✅</span></td></tr>
+        <tr><td><strong>Ruler</strong></td><td>1</td><td>Click‑on‑index to jump playhead</td><td><span class="done">✅</span></td></tr>
+        <tr><td><strong>Toolbar</strong></td><td>1</td><td>New project button</td><td><span class="done">✅</span></td></tr>
+        <tr><td><strong>Titles</strong></td><td>1</td><td>More L3 title presets</td><td><span class="done">✅</span></td></tr>
+        <tr><td><strong>Timeline</strong></td><td>1</td><td>Replace with source range (3‑point edit)</td><td><span class="done">✅</span></td></tr>
+        <tr><td><strong>Retiming</strong></td><td>1</td><td>Frame blending rendering</td><td><span class="done">✅</span></td></tr>
+        <tr><td><strong>Track Mgmt</strong></td><td>1</td><td>Primary storyline</td><td><span class="done">✅</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <footer class="site-footer">
+    <p>🎬 Rook · Complete Feature List · 2026.06.11</p>
+    <p><a href="../index.html">← Dashboard</a> · <a href="system-architecture.html">Architecture →</a></p>
+  </footer>
+
+</main>
+</body>
+</html>

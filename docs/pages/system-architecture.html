@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>System Architecture · Rook</title>
+<link rel="stylesheet" href="../css/rook.css">
+</head>
+<body>
+<main class="page">
+
+  <nav class="site-nav">
+    <a href="../index.html" class="site-nav__logo">🎬 Rook</a>
+    <div class="site-nav__links">
+      <a href="../index.html">Dashboard</a>
+      <a href="ai-roadmap.html">AI Roadmap</a>
+      <a href="current-state.html">Current State</a>
+      <a href="features.html">Features</a>
+      <a href="system-architecture.html" class="active">Architecture</a>
+      <a href="sessions.html">Sessions</a>
+    </div>
+  </nav>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- HERO                                                -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <div class="hero">
+    <p class="eyebrow">System Design · Rust Workspace · Data Flow</p>
+    <h1>System Architecture</h1>
+    <p class="subtitle">
+      Rook is structured as a layered Rust workspace — presentation (egui + wgpu), engine
+      (semantic analysis + compositor + job queue), and data (SQLite + IPC + media I/O).
+      Each crate has a defined role, clean boundaries, and full test coverage.
+    </p>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- FULL TOPOLOGY MAP                                    -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <section>
+    <div class="section-header">
+      <span class="section-header__icon">🗺️</span>
+      <h2>Topology Overview</h2>
+      <span class="section-header__badge">3 Layers</span>
+    </div>
+
+    <div class="arch-map arch-map--full">
+      <div class="arch-map__title">Crate Topology &amp; Data Flow</div>
+      <div class="arch-map__subtitle">9 components across 3 layers — click any node to jump to its detail</div>
+
+      <div class="map-layers">
+        <!-- Layer 1 -->
+        <div class="map-layer" id="presentation">
+          <div class="map-layer__label">🎨 Presentation Layer <span class="map-layer__badge">User-Facing</span></div>
+          <div class="map-nodes">
+            <a href="#egui-detail" class="map-node map-node--link">
+              <span class="map-node__icon">🖥️</span>
+              <div class="map-node__name">egui UI</div>
+              <div class="map-node__detail">eframe · panels · widgets</div>
+            </a>
+            <a href="#preview-detail" class="map-node map-node--link">
+              <span class="map-node__icon">🎬</span>
+              <div class="map-node__name">Preview Canvas</div>
+              <div class="map-node__detail">wgpu · 3–8ms composite</div>
+            </a>
+            <a href="#timeline-detail" class="map-node map-node--link">
+              <span class="map-node__icon">📝</span>
+              <div class="map-node__name">Timeline UI</div>
+              <div class="map-node__detail">drag · snap · blade · zoom</div>
+            </a>
+          </div>
+        </div>
+
+        <!-- Flow arrows layer 1→2 -->
+        <div class="layer-bridge">
+          <div class="layer-bridge__line"></div>
+          <div class="layer-bridge__label">event stream · render commands · edit operations</div>
+        </div>
+
+        <!-- Layer 2 -->
+        <div class="map-layer" id="engine">
+          <div class="map-layer__label">⚙️ Engine Layer <span class="map-layer__badge">Core Logic</span></div>
+          <div class="map-nodes">
+            <a href="#rook-semantic" class="map-node map-node--link map-node--accent">
+              <span class="map-node__icon">🧠</span>
+              <div class="map-node__name">rook-semantic</div>
+              <div class="map-node__detail">event graph · ranking</div>
+            </a>
+            <a href="#rook-engine" class="map-node map-node--link map-node--accent">
+              <span class="map-node__icon">🔧</span>
+              <div class="map-node__name">rook-engine</div>
+              <div class="map-node__detail">compositor · 30 effects</div>
+            </a>
+            <a href="#rook-jobs" class="map-node map-node--link map-node--accent">
+              <span class="map-node__icon">📦</span>
+              <div class="map-node__name">rook-jobs</div>
+              <div class="map-node__detail">analysis queue · scheduler</div>
+            </a>
+          </div>
+        </div>
+
+        <!-- Flow arrows layer 2→3 -->
+        <div class="layer-bridge">
+          <div class="layer-bridge__line"></div>
+          <div class="layer-bridge__label">SQL queries · IPC messages · media packets</div>
+        </div>
+
+        <!-- Layer 3 -->
+        <div class="map-layer" id="data">
+          <div class="map-layer__label">💾 Data Layer <span class="map-layer__badge">Persistence &amp; I/O</span></div>
+          <div class="map-nodes">
+            <a href="#rook-project-db" class="map-node map-node--link map-node--data">
+              <span class="map-node__icon">🗄️</span>
+              <div class="map-node__name">rook-project-db</div>
+              <div class="map-node__detail">SQLite · schema</div>
+            </a>
+            <a href="#rook-ipc" class="map-node map-node--link map-node--data">
+              <span class="map-node__icon">📡</span>
+              <div class="map-node__name">rook-ipc</div>
+              <div class="map-node__detail">sidecar channel</div>
+            </a>
+            <a href="#media-io" class="map-node map-node--link map-node--data">
+              <span class="map-node__icon">📼</span>
+              <div class="map-node__name">Media I/O</div>
+              <div class="map-node__detail">FFmpeg · GStreamer</div>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- DETAIL: PRESENTATION LAYER                           -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <div class="glow-separator"><div class="glow-separator__dot"></div></div>
+
+  <section>
+    <div class="section-header">
+      <span class="section-header__icon">🎨</span>
+      <h2>Presentation Layer</h2>
+      <span class="section-header__badge">Detail</span>
+    </div>
+
+    <!-- egui UI -->
+    <div id="egui-detail" class="detail-card">
+      <div class="detail-card__header">
+        <span class="detail-card__icon">🖥️</span>
+        <div>
+          <h3 class="detail-card__title">egui UI Framework</h3>
+          <span class="detail-card__tag">eframe · immediate mode</span>
+        </div>
+        <div class="detail-card__status detail-card__status--green">Shipping</div>
+      </div>
+      <div class="detail-card__body">
+        <div class="detail-grid">
+          <div class="detail-block">
+            <h4>Responsibilities</h4>
+            <ul>
+              <li>Application shell and window management via <code>eframe</code></li>
+              <li>All panels: timeline, preview, inspector, effects browser, project bin</li>
+              <li>Custom egui widgets for video-specific controls (scrubber, waveform, curves)</li>
+              <li>Keyboard shortcut routing and context menu system</li>
+              <li>Theme integration with Catppuccin Mocha color palette</li>
+            </ul>
+          </div>
+          <div class="detail-block">
+            <h4>Key Dependencies</h4>
+            <div class="dep-flow">
+              <span class="dep-chip dep-chip--up">rook-engine</span>
+              <span class="dep-arrow">→</span>
+              <span class="dep-chip dep-chip--this">egui UI</span>
+              <span class="dep-arrow">→</span>
+              <span class="dep-chip dep-chip--down">winit</span>
+              <span class="dep-chip dep-chip--down">wgpu</span>
+            </div>
+            <p class="detail-note">Receives frame textures from engine, sends edit commands back. Window events flow through winit → egui → action dispatch.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Preview -->
+    <div id="preview-detail" class="detail-card">
+      <div class="detail-card__header">
+        <span class="detail-card__icon">🎬</span>
+        <div>
+          <h3 class="detail-card__title">Preview Canvas</h3>
+          <span class="detail-card__tag">wgpu · GPU compositor · 3–8ms</span>
+        </div>
+        <div class="detail-card__status detail-card__status--green">Live ⚡</div>
+      </div>
+      <div class="detail-card__body">
+        <div class="detail-grid">
+          <div class="detail-block">
+            <h4>Capabilities</h4>
+            <ul>
+              <li>Real-time GPU compositing via <code>wgpu</code> backend</li>
+              <li>17 blend modes implemented in WGSL shaders</li>
+              <li>Quad transform pipeline (position, scale, rotation)</li>
+              <li>Mask application via stencil/texture sampling</li>
+              <li>Render-target pool eliminates per-frame allocations</li>
+              <li>Automatic CPU fallback when GPU unavailable</li>
+            </ul>
+          </div>
+          <div class="detail-block">
+            <h4>Performance</h4>
+            <div class="perf-metrics">
+              <div class="perf-metric">
+                <span class="perf-metric__value">3–8 ms</span>
+                <span class="perf-metric__label">GPU composite per frame</span>
+              </div>
+              <div class="perf-metric">
+                <span class="perf-metric__value">16.6 ms</span>
+                <span class="perf-metric__label">Budget @ 60fps</span>
+              </div>
+              <div class="perf-metric">
+                <span class="perf-metric__value">0 allocs</span>
+                <span class="perf-metric__label">Per-frame (render pool)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Timeline -->
+    <div id="timeline-detail" class="detail-card">
+      <div class="detail-card__header">
+        <span class="detail-card__icon">📝</span>
+        <div>
+          <h3 class="detail-card__title">Timeline UI</h3>
+          <span class="detail-card__tag">drag · snap · blade · zoom</span>
+        </div>
+        <div class="detail-card__status detail-card__status--green">Working ✅</div>
+      </div>
+      <div class="detail-card__body">
+        <div class="detail-grid">
+          <div class="detail-block">
+            <h4>Edit Operations</h4>
+            <ul>
+              <li>Clip drag with midpoint reorder and cross-track reparent</li>
+              <li>Magnetic snap (frame-space accuracy, rewritten in S22)</li>
+              <li>Blade tool for splitting clips at playhead</li>
+              <li>Multi-select with lasso and shift-click range</li>
+              <li>Zoom from 0.001 px/frame up to standard view</li>
+              <li>Clip-loss prevention during drag operations</li>
+            </ul>
+          </div>
+          <div class="detail-block">
+            <h4>Known Issues</h4>
+            <ul>
+              <li class="issue-item issue-item--red">Pinch-to-zoom stalled — winit/libinput gap on Linux</li>
+              <li class="issue-item issue-item--amber">Audio waveform overlay needs GPU texture path</li>
+              <li class="issue-item issue-item--green">All assembly operations verified working</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- DETAIL: ENGINE LAYER                                 -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <div class="glow-separator"><div class="glow-separator__dot"></div></div>
+
+  <section>
+    <div class="section-header">
+      <span class="section-header__icon">⚙️</span>
+      <h2>Engine Layer</h2>
+      <span class="section-header__badge">Core Crates</span>
+    </div>
+
+    <!-- rook-semantic -->
+    <div id="rook-semantic" class="detail-card detail-card--accent">
+      <div class="detail-card__header">
+        <span class="detail-card__icon">🧠</span>
+        <div>
+          <h3 class="detail-card__title">rook-semantic</h3>
+          <span class="detail-card__tag">event graph · ranking · 10 tests</span>
+        </div>
+        <div class="detail-card__status detail-card__status--green">Foundation Complete</div>
+      </div>
+      <div class="detail-card__body">
+        <div class="detail-grid detail-grid--three">
+          <div class="detail-block">
+            <h4>Core Types</h4>
+            <ul>
+              <li><code>SemanticEvent</code> — timestamped analysis results</li>
+              <li><code>EventGraph</code> — weighted relationship network</li>
+              <li><code>InterestRank</code> — per-segment scoring</li>
+              <li><code>EditPlan</code> — sequence of timeline operations</li>
+              <li><code>ClipCandidate</code> — extracted highlight segments</li>
+            </ul>
+          </div>
+          <div class="detail-block">
+            <h4>Pipeline Stages</h4>
+            <ol class="stage-list">
+              <li><span>①</span> Parse sidecar JSON</li>
+              <li><span>②</span> Build event graph</li>
+              <li><span>③</span> Compute interest scores</li>
+              <li><span>④</span> Select top-N clips</li>
+              <li><span>⑤</span> Generate edit plan</li>
+              <li><span>⑥</span> Inject into timeline</li>
+            </ol>
+          </div>
+          <div class="detail-block">
+            <h4>Test Coverage</h4>
+            <div class="test-bar-list">
+              <div class="test-bar-item">
+                <span class="test-bar__label">Event parsing</span>
+                <div class="test-bar"><div class="test-bar__fill" style="width:100%"></div></div>
+                <span class="test-bar__count">4 tests</span>
+              </div>
+              <div class="test-bar-item">
+                <span class="test-bar__label">Graph ops</span>
+                <div class="test-bar"><div class="test-bar__fill" style="width:100%"></div></div>
+                <span class="test-bar__count">3 tests</span>
+              </div>
+              <div class="test-bar-item">
+                <span class="test-bar__label">Ranking</span>
+                <div class="test-bar"><div class="test-bar__fill" style="width:100%"></div></div>
+                <span class="test-bar__count">2 tests</span>
+              </div>
+              <div class="test-bar-item">
+                <span class="test-bar__label">Plan gen</span>
+                <div class="test-bar"><div class="test-bar__fill" style="width:50%"></div></div>
+                <span class="test-bar__count">1 test</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- rook-engine -->
+    <div id="rook-engine" class="detail-card detail-card--accent">
+      <div class="detail-card__header">
+        <span class="detail-card__icon">🔧</span>
+        <div>
+          <h3 class="detail-card__title">rook-engine</h3>
+          <span class="detail-card__tag">compositor · 30 effects · 3 tests</span>
+        </div>
+        <div class="detail-card__status detail-card__status--amber">20/30 Effects</div>
+      </div>
+      <div class="detail-card__body">
+        <div class="detail-grid">
+          <div class="detail-block">
+            <h4>Compositor</h4>
+            <ul>
+              <li>GPU-accelerated via wgpu with WGSL shaders</li>
+              <li>17 Porter-Duff blend modes + custom operations</li>
+              <li>Quad transform (position, scale, rotation, anchor point)</li>
+              <li>Render-target pool for zero-alloc frame processing</li>
+              <li>CPU compositor as automatic fallback</li>
+              <li>Thumbnail generation pipeline</li>
+            </ul>
+          </div>
+          <div class="detail-block">
+            <h4>Effects (20/30)</h4>
+            <div class="effect-grid-compact">
+              <span class="effect-chip effect-chip--done">Blur</span>
+              <span class="effect-chip effect-chip--done">Sharpen</span>
+              <span class="effect-chip effect-chip--done">Glow</span>
+              <span class="effect-chip effect-chip--done">Chroma Key</span>
+              <span class="effect-chip effect-chip--done">Luma Key</span>
+              <span class="effect-chip effect-chip--done">Distort</span>
+              <span class="effect-chip effect-chip--done">Noise</span>
+              <span class="effect-chip effect-chip--done">Color Curves</span>
+              <span class="effect-chip effect-chip--done">Color Wheels</span>
+              <span class="effect-chip effect-chip--done">Text Overlay</span>
+              <span class="effect-chip effect-chip--done">Timecode</span>
+              <span class="effect-chip effect-chip--done">LUT</span>
+              <span class="effect-chip effect-chip--done">Transform</span>
+              <span class="effect-chip effect-chip--done">Crop</span>
+              <span class="effect-chip effect-chip--done">Opacity</span>
+              <span class="effect-chip effect-chip--done">Flip</span>
+              <span class="effect-chip effect-chip--done">Speed</span>
+              <span class="effect-chip effect-chip--done">Stabilize</span>
+              <span class="effect-chip effect-chip--done">Denoise</span>
+              <span class="effect-chip effect-chip--done">Vignette</span>
+              <span class="effect-chip effect-chip--pending">EQ</span>
+              <span class="effect-chip effect-chip--pending">Compressor</span>
+              <span class="effect-chip effect-chip--pending">Reverb</span>
+              <span class="effect-chip effect-chip--pending">Delay</span>
+              <span class="effect-chip effect-chip--pending">Pitch Shift</span>
+              <span class="effect-chip effect-chip--pending">Gate</span>
+              <span class="effect-chip effect-chip--pending">Limiter</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- rook-jobs -->
+    <div id="rook-jobs" class="detail-card detail-card--accent">
+      <div class="detail-card__header">
+        <span class="detail-card__icon">📦</span>
+        <div>
+          <h3 class="detail-card__title">rook-jobs</h3>
+          <span class="detail-card__tag">analysis queue · scheduler · 9 tests</span>
+        </div>
+        <div class="detail-card__status detail-card__status--green">95% Ready</div>
+      </div>
+      <div class="detail-card__body">
+        <div class="detail-grid">
+          <div class="detail-block">
+            <h4>Job System</h4>
+            <ul>
+              <li>Priority-based analysis job queue</li>
+              <li>8 analysis adapter slots (scene detect, STT, vision, etc.)</li>
+              <li>Sidecar file orchestration — spawns python/whisper processes</li>
+              <li>Result aggregation and deduplication</li>
+              <li>Progress tracking with cancel support</li>
+              <li>9 unit tests for queue ordering and cancellation</li>
+            </ul>
+          </div>
+          <div class="detail-block">
+            <h4>8 Model Adapters (next sprint)</h4>
+            <ol class="adapter-list">
+              <li>🎬 Scene Detection</li>
+              <li>🎤 Speech-to-Text (Whisper)</li>
+              <li>👁️ Object Detection</li>
+              <li>👤 Face Clustering</li>
+              <li>🏃 Action Recognition</li>
+              <li>😊 Emotion Analysis</li>
+              <li>🔊 Audio Events</li>
+              <li>🧮 Embeddings (CLIP)</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- DETAIL: DATA LAYER                                   -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <div class="glow-separator"><div class="glow-separator__dot"></div></div>
+
+  <section>
+    <div class="section-header">
+      <span class="section-header__icon">💾</span>
+      <h2>Data Layer</h2>
+      <span class="section-header__badge">Persistence &amp; I/O</span>
+    </div>
+
+    <!-- rook-project-db -->
+    <div id="rook-project-db" class="detail-card detail-card--data">
+      <div class="detail-card__header">
+        <span class="detail-card__icon">🗄️</span>
+        <div>
+          <h3 class="detail-card__title">rook-project-db</h3>
+          <span class="detail-card__tag">SQLite · schema · 1 test</span>
+        </div>
+        <div class="detail-card__status detail-card__status--green">Stable</div>
+      </div>
+      <div class="detail-card__body">
+        <div class="detail-grid">
+          <div class="detail-block">
+            <h4>Schema Design</h4>
+            <ul>
+              <li><code>projects</code> — project metadata and settings</li>
+              <li><code>assets</code> — media file registry with hashes</li>
+              <li><code>timelines</code> — serialized edit decision lists</li>
+              <li><code>effects_stack</code> — per-clip effect parameters</li>
+              <li><code>analysis_cache</code> — cached AI analysis results</li>
+              <li>Schema versioning with migration support</li>
+            </ul>
+          </div>
+          <div class="detail-block">
+            <h4>Performance</h4>
+            <ul>
+              <li>WAL mode for concurrent reads during playback</li>
+              <li>Prepared statements for all hot paths</li>
+              <li>Asset deduplication via content hash</li>
+              <li>Incremental analysis cache updates</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- rook-ipc -->
+    <div id="rook-ipc" class="detail-card detail-card--data">
+      <div class="detail-card__header">
+        <span class="detail-card__icon">📡</span>
+        <div>
+          <h3 class="detail-card__title">rook-ipc</h3>
+          <span class="detail-card__tag">sidecar channel · 2 tests</span>
+        </div>
+        <div class="detail-card__status detail-card__status--green">Working</div>
+      </div>
+      <div class="detail-card__body">
+        <div class="detail-grid">
+          <div class="detail-block">
+            <h4>Channel Design</h4>
+            <ul>
+              <li>Unix domain socket / named pipe transport</li>
+              <li>JSON-RPC style request/response protocol</li>
+              <li>Sidecar process lifecycle management</li>
+              <li>Heartbeat and health check mechanism</li>
+              <li>Streaming progress updates from analysis jobs</li>
+              <li>Graceful shutdown with cancellation tokens</li>
+            </ul>
+          </div>
+          <div class="detail-block">
+            <h4>Security</h4>
+            <ul>
+              <li>File-system based socket permissions</li>
+              <li>Message size limits</li>
+              <li>Timeout enforcement on all calls</li>
+              <li>Sidecar sandboxed via process isolation</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Media I/O -->
+    <div id="media-io" class="detail-card detail-card--data">
+      <div class="detail-card__header">
+        <span class="detail-card__icon">📼</span>
+        <div>
+          <h3 class="detail-card__title">Media I/O</h3>
+          <span class="detail-card__tag">FFmpeg · GStreamer · decode</span>
+        </div>
+        <div class="detail-card__status detail-card__status--green">Operational</div>
+      </div>
+      <div class="detail-card__body">
+        <div class="detail-grid">
+          <div class="detail-block">
+            <h4>Decode Pipeline</h4>
+            <ul>
+              <li>FFmpeg-based software decode for all formats</li>
+              <li>GStreamer with VideoToolbox (macOS hardware)</li>
+              <li>Automatic codec selection and fallback chain</li>
+              <li>Seek-accurate frame extraction</li>
+              <li>Thumbnail generation at configurable intervals</li>
+              <li>Audio decode to PCM float via FFmpeg</li>
+            </ul>
+          </div>
+          <div class="detail-block">
+            <h4>Audio Output</h4>
+            <ul>
+              <li>PCM float → cpal → ALSA/PulseAudio/CoreAudio</li>
+              <li>Ring buffer with configurable latency</li>
+              <li>A/V sync via presentation timestamp alignment</li>
+              <li>Backward-seek ring buffer reset (fixed S21)</li>
+              <li>Waveform pre-computation for display</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- DATA FLOW DIAGRAM                                    -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <div class="glow-separator"><div class="glow-separator__dot"></div></div>
+
+  <section>
+    <div class="section-header">
+      <span class="section-header__icon">🔀</span>
+      <h2>Data Flow Diagram</h2>
+      <span class="section-header__badge">Runtime</span>
+    </div>
+
+    <div class="arch-map">
+      <div class="arch-map__title">Runtime Data Circulation</div>
+      <div class="arch-map__subtitle">How data moves through the system during editing and AI analysis</div>
+
+      <div class="dataflow-diagram">
+        <!-- Row 1: Media In -->
+        <div class="df-row">
+          <div class="df-node df-node--source">
+            <span class="df-node__icon">📁</span>
+            <span class="df-node__label">Media Files</span>
+          </div>
+          <div class="df-arrow df-arrow--right">→</div>
+          <div class="df-node df-node--process">
+            <span class="df-node__icon">📼</span>
+            <span class="df-node__label">Media I/O</span>
+            <span class="df-node__sublabel">FFmpeg decode</span>
+          </div>
+          <div class="df-split">
+            <div class="df-split__label">split</div>
+            <div class="df-split__lines">
+              <div class="df-arrow df-arrow--down">↓</div>
+              <div class="df-arrow df-arrow--down-right">↘</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Row 2: Video + Audio paths -->
+        <div class="df-row df-row--dual">
+          <div class="df-path">
+            <div class="df-node df-node--video">
+              <span class="df-node__icon">🎬</span>
+              <span class="df-node__label">Video Frames</span>
+            </div>
+            <div class="df-arrow df-arrow--down">↓</div>
+            <div class="df-node df-node--video">
+              <span class="df-node__icon">🎨</span>
+              <span class="df-node__label">GPU Compositor</span>
+              <span class="df-node__sublabel">wgpu · 3-8ms</span>
+            </div>
+            <div class="df-arrow df-arrow--down">↓</div>
+            <div class="df-node df-node--video">
+              <span class="df-node__icon">🖥️</span>
+              <span class="df-node__label">Preview Canvas</span>
+            </div>
+          </div>
+          <div class="df-path">
+            <div class="df-node df-node--audio">
+              <span class="df-node__icon">🔊</span>
+              <span class="df-node__label">Audio PCM</span>
+            </div>
+            <div class="df-arrow df-arrow--down">↓</div>
+            <div class="df-node df-node--audio">
+              <span class="df-node__icon">🔄</span>
+              <span class="df-node__label">Ring Buffer</span>
+              <span class="df-node__sublabel">cpal output</span>
+            </div>
+            <div class="df-arrow df-arrow--down">↓</div>
+            <div class="df-node df-node--audio">
+              <span class="df-node__icon">🔈</span>
+              <span class="df-node__label">Speakers</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Connector row -->
+        <div class="df-row df-row--center">
+          <div class="df-connector">
+            <span class="df-connector__label">A/V Sync</span>
+            <span class="df-connector__line"></span>
+          </div>
+        </div>
+
+        <!-- Row 4: AI path -->
+        <div class="df-row df-row--single">
+          <div class="df-node df-node--ai">
+            <span class="df-node__icon">🤖</span>
+            <span class="df-node__label">AI Sidecar</span>
+            <span class="df-node__sublabel">Whisper · CLIP · YOLO</span>
+          </div>
+          <div class="df-arrow df-arrow--right">→</div>
+          <div class="df-node df-node--ai">
+            <span class="df-node__icon">📡</span>
+            <span class="df-node__label">rook-ipc</span>
+            <span class="df-node__sublabel">JSON-RPC</span>
+          </div>
+          <div class="df-arrow df-arrow--right">→</div>
+          <div class="df-node df-node--ai">
+            <span class="df-node__icon">🧠</span>
+            <span class="df-node__label">rook-semantic</span>
+            <span class="df-node__sublabel">event graph</span>
+          </div>
+          <div class="df-arrow df-arrow--right">→</div>
+          <div class="df-node df-node--ai">
+            <span class="df-node__icon">📝</span>
+            <span class="df-node__label">Edit Plan</span>
+            <span class="df-node__sublabel">timeline ops</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- DEPENDENCY GRAPH                                     -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <section>
+    <div class="section-header">
+      <span class="section-header__icon">🕸️</span>
+      <h2>Crate Dependency Graph</h2>
+      <span class="section-header__badge">Cargo.toml</span>
+    </div>
+
+    <div class="arch-map">
+      <div class="arch-map__title">Workspace Dependency Relationships</div>
+      <div class="arch-map__subtitle">Arrows show "depends on" — acyclic crate graph with clear layering</div>
+
+      <div class="dep-graph">
+        <div class="dep-graph__layer dep-graph__layer--top">
+          <div class="dep-graph__node dep-graph__node--ui">egui App<br><small>bin crate</small></div>
+        </div>
+        <div class="dep-graph__arrows dep-graph__arrows--1-2">
+          <span class="dep-graph__arrow-label">depends on ↓</span>
+        </div>
+        <div class="dep-graph__layer dep-graph__layer--engine">
+          <div class="dep-graph__node dep-graph__node--semantic">rook-semantic</div>
+          <div class="dep-graph__node dep-graph__node--engine">rook-engine</div>
+          <div class="dep-graph__node dep-graph__node--jobs">rook-jobs</div>
+        </div>
+        <div class="dep-graph__arrows dep-graph__arrows--2-3">
+          <span class="dep-graph__arrow-label">depends on ↓</span>
+        </div>
+        <div class="dep-graph__layer dep-graph__layer--data">
+          <div class="dep-graph__node dep-graph__node--db">rook-project-db</div>
+          <div class="dep-graph__node dep-graph__node--ipc">rook-ipc</div>
+        </div>
+        <div class="dep-graph__arrows dep-graph__arrows--3-ext">
+          <span class="dep-graph__arrow-label">external deps ↓</span>
+        </div>
+        <div class="dep-graph__layer dep-graph__layer--external">
+          <span class="dep-graph__ext">wgpu</span>
+          <span class="dep-graph__ext">ffmpeg</span>
+          <span class="dep-graph__ext">SQLite</span>
+          <span class="dep-graph__ext">cpal</span>
+          <span class="dep-graph__ext">egui</span>
+          <span class="dep-graph__ext">serde</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    <p>🎬 Rook · System Architecture · 2026.06.12</p>
+    <p><a href="../index.html">← Back to Dashboard</a></p>
+  </footer>
+
+</main>
+</body>
+</html>

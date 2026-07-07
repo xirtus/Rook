@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>S12 — Audio + Waveform — Rook</title>
+<link rel="stylesheet" href="../css/rook.css">
+</head>
+<body>
+<main class="page">
+
+  <nav class="site-nav">
+    <a href="../index.html" class="site-nav__logo">🎬 Rook</a>
+    <div class="site-nav__links">
+      <a href="../index.html">Dashboard</a>
+      <a href="sessions.html">Sessions</a>
+      <a href="s13-perf.html">S13</a>
+      <a href="s12-audio-waveform.html" class="active">S12</a>
+      <a href="s11-freeze-kill.html">S11</a>
+    </div>
+  </nav>
+
+  <p class="eyebrow">Session 12 — 2026‑06‑07</p>
+  <h1>Audio Playback Fixed + Waveform Bars + Performance Mode</h1>
+  <p class="section-note">
+    After Session 11's audio plan was written, the remaining work was executed: <strong>audio now plays
+    through speakers</strong>, waveform bars appear under video clips, the VU meter panel is enabled,
+    and the compositor runs at quarter-resolution during playback for real-time frame rates.
+  </p>
+
+  <h3>🔊 Audio Playback — Root Cause &amp; Fix</h3>
+  <div class="card-grid">
+    <div class="card"><h4>🔍 Root Cause: Missing Audio Clips</h4><p>The <code>testprojectsound.rook</code> project had an A1 audio track but <strong>zero audio clips</strong> on it. Both V1 and A1 tracks also shared the <strong>same TrackId</strong> (duplicate). The audio feed loop iterated A1, found 0 clips, and never fed any PCM data — dead silence regardless of pipeline health.</p></div>
+    <div class="card"><h4>✅ Fix 1: Auto-Repair on Project Load</h4><p>Added <code>Engine::repair_loaded_project()</code> — called after every <code>open_project()</code>. Detects assets with <code>has_audio: true</code> that lack a corresponding audio clip, auto-creates the clip on the A1 track with matching <code>timeline_in</code> and <code>link_group_id</code>. Also deduplicates track IDs. Idempotent.</p></div>
+    <div class="card"><h4>✅ Fix 2: Audio Feed Continuity</h4><p><code>AudioBridge::feed_audio_at()</code> was resetting to <code>source_time_secs</code> on every call. Fixed by tracking <code>last_feed_pos</code> (sample index) and feeding forward from <code>max(source_sample, last_feed_pos)</code>.</p></div>
+    <div class="card"><h4>✅ Fix 3: Error Visibility</h4><p><code>import_files()</code> was silently swallowing InsertClip errors via <code>.ok()</code>. Changed to <code>match</code> with <code>eprintln!</code> on failure. AudioBridge init failure now logs the error.</p></div>
+  </div>
+
+  <h3>📊 Waveform Bars + VU Meter</h3>
+  <div class="card-grid">
+    <div class="card"><h4>📐 Waveform Under Video Clips</h4><p><code>build_clip_geoms()</code> fetches waveform peaks for <strong>video clips</strong> too. Timeline painter draws thin green waveform bar across bottom 12% of each video clip body. Peak amplitude controls bar brightness.</p></div>
+    <div class="card"><h4>🔊 VU Meter Enabled</h4><p><code>show_vu_meter: true</code> by default. VU panel on right side showing per-track and master audio levels. dB-scaled meter bars with green/yellow/red zones and numeric dB readout.</p></div>
+    <div class="card"><h4>⚡ Quarter-Res During Playback</h4><p>Auto low-quality during playback: compositor renders at quarter resolution (480×270 for 1080p — 1/16th pixels). egui texture scaled up for display — slightly softer but smooth.</p></div>
+    <div class="card"><h4>📦 Release Build</h4><p>App and DMG rebuilt with full optimizations (opt-level=3, LTO=thin). Combined with quarter-res compositing, CPU path hits consistent 24fps on Apple Silicon.</p></div>
+  </div>
+
+  <footer class="site-footer">
+    <p>🎬 Rook · Session 12 — Audio + Waveform · 2026.06.07</p>
+    <p><a href="sessions.html">← All Sessions</a> · <a href="s11-freeze-kill.html">S11 →</a></p>
+  </footer>
+
+</main>
+</body>
+</html>

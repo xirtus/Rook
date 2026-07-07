@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>S19 — Drag Attempt (Failed) — Rook</title>
+<link rel="stylesheet" href="../css/rook.css">
+</head>
+<body>
+<main class="page">
+
+  <nav class="site-nav">
+    <a href="../index.html" class="site-nav__logo">🎬 Rook</a>
+    <div class="site-nav__links">
+      <a href="../index.html">Dashboard</a>
+      <a href="sessions.html">Sessions</a>
+      <a href="s20-drag-fix.html">S20</a>
+      <a href="s19-drag-fail.html" class="active">S19</a>
+      <a href="s18-linux-video.html">S18</a>
+    </div>
+  </nav>
+
+  <p class="eyebrow">Session 19 — 2026‑06‑10 · Clip Pickup &amp; Rearrange — UNSUCCESSFUL 🔴</p>
+  <h1>🎯 Drag &amp; Drop on Timeline — Attempted, Not Working</h1>
+  <p class="section-note">
+    Two passes were made at implementing clip drag-and-drop on the timeline. Both resulted in a glitchy
+    UI (widget ID clashes) and no observable drag behaviour. All changes were reverted. The existing
+    lazy-drag-init machinery does <em>not</em> produce a working drag even in the pre-existing code.
+    Root cause unknown.
+  </p>
+
+  <h3>What We Tried</h3>
+  <h4>Pass 1 — Full replacement of DragState + drag handler + drop handler</h4>
+  <div class="card-grid">
+    <div class="card" style="border-color:color-mix(in srgb,var(--red) 30%,var(--rule) 70%)"><h4 style="color:var(--red)">🔴 Extended DragState</h4><p>Added <code>moved_clips: Vec&lt;MovedClip&gt;</code> tracking every selected + linked clip's original track and <code>timeline_in</code>. Lazy init built set from <code>selected_clip_ids</code> + <code>link_group_id</code> expansion. ~150 lines.</p></div>
+    <div class="card" style="border-color:color-mix(in srgb,var(--red) 30%,var(--rule) 70%)"><h4 style="color:var(--red)">🔴 Rewrote drag handler</h4><p>Uniform delta applied to all moved clips each frame via <code>orig_timeline_in + delta</code>. Cross-track reparenting via <code>pixel_to_track_idx</code> with kind-matching.</p></div>
+    <div class="card" style="border-color:color-mix(in srgb,var(--red) 30%,var(--rule) 70%)"><h4 style="color:var(--red)">🔴 New drop handler</h4><p>On <code>drag_stopped</code>: sort by <code>timeline_in</code>, cascade-ripple overlaps, snap to adjacent clip edges + playhead. Two new methods: <code>resolve_overlaps_on_track</code> and <code>snap_to_adjacent</code>.</p></div>
+  </div>
+
+  <h4>Pass 2 — Minimal fixes on pre-existing code</h4>
+  <div class="card-grid">
+    <div class="card" style="border-color:color-mix(in srgb,var(--amber) 30%,var(--rule) 70%)"><h4 style="color:var(--amber)">🟡 Widget ID clash fix</h4><p>Track header mute/solo/header buttons used <code>ui.next_auto_id()</code> inside per-track loop causing same auto-ID reuse. Replaced with explicit <code>egui::Id::new(("mute_btn", track.id.0))</code> and scoped canvas painter under <code>ui.push_id</code>.</p></div>
+    <div class="card" style="border-color:color-mix(in srgb,var(--amber) 30%,var(--rule) 70%)"><h4 style="color:var(--amber)">🟡 Trim guard zone shrunk</h4><p>Lazy drag init rejected any press within 18 px of clip edges, leaving only ~40% draggable. Reduced to <code>TRIM_HANDLE_W</code> (10 px).</p></div>
+    <div class="card" style="border-color:color-mix(in srgb,var(--red) 30%,var(--rule) 70%)"><h4 style="color:var(--red)">🔴 Result: still broken</h4><p>After both passes the app was glitchy and clips could not be dragged. All changes reverted. Widget-ID and trim-zone fixes kept (real bugs).</p></div>
+  </div>
+
+  <h3>What to Investigate Next (6 Suspicions)</h3>
+  <div class="table-wrap">
+    <table><thead><tr><th>#</th><th>Suspicion</th><th>Why</th></tr></thead><tbody>
+      <tr><td>1</td><td><strong><code>response.dragged_by()</code> never fires for canvas</strong></td><td>If egui routes pointer events to a different widget (ID collision, z-order, overlapping rects), canvas response never sees the drag.</td></tr>
+      <tr><td>2</td><td><strong>Mute/solo/header rects stealing pointer events</strong></td><td>Track header interact calls create hit-test regions that may overlap the clip area or steal canvas pointer focus.</td></tr>
+      <tr><td>3</td><td><strong>ScrollArea event routing</strong></td><td>Scroll areas in egui can intercept drag events for scrolling. Try drag with <code>Sense::click()</code> only to isolate.</td></tr>
+      <tr><td>4</td><td><strong>Tool-check guards too aggressive</strong></td><td>Lazy init requires <code>active_tool == Tool::Select</code>. Verify active tool. Check trim/blade/zoom branches — one might fire <code>return</code> before drag init.</td></tr>
+      <tr><td>5</td><td><strong><code>drag_press_pos</code> stale or unset</strong></td><td>Set on <code>primary_pressed()</code>, consumed by <code>take()</code>. If <code>primary_pressed()</code> doesn't fire, lazy init never runs.</td></tr>
+      <tr><td>6</td><td><strong>Redraw not triggered during drag</strong></td><td>If UI doesn't repaint each frame during drag, <code>timeline_in</code> updates but user never sees clip move.</td></tr>
+    </tbody></table>
+  </div>
+
+  <footer class="site-footer">
+    <p>🎬 Rook · Session 19 — Drag Attempt (Failed) · 2026.06.10</p>
+    <p><a href="sessions.html">← All Sessions</a> · <a href="s20-drag-fix.html">← S20</a> · <a href="s18-linux-video.html">S18 →</a></p>
+  </footer>
+
+</main>
+</body>
+</html>

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>S15 — Blade Tool — Rook</title>
+<link rel="stylesheet" href="../css/rook.css">
+</head>
+<body>
+<main class="page">
+
+  <nav class="site-nav">
+    <a href="../index.html" class="site-nav__logo">🎬 Rook</a>
+    <div class="site-nav__links">
+      <a href="../index.html">Dashboard</a>
+      <a href="sessions.html">Sessions</a>
+      <a href="s16-click-freeze.html">S16</a>
+      <a href="s15-blade.html" class="active">S15</a>
+      <a href="s14-layout.html">S14</a>
+    </div>
+  </nav>
+
+  <p class="eyebrow">Session 15 — 2026‑06‑09</p>
+  <h1>Blade Tool — Unlimited Cuts, Linked A/V, Scrub &amp; Cut Workflow</h1>
+  <p class="section-note">
+    The blade tool cut the first clip but failed silently on subsequent clicks: splitting the video
+    clip left the linked audio clip uncut, de-syncing them visually. Users interpret this as "the cut
+    didn't work" and give up. Session 15 fixes this and establishes a clean scrub-and-cut workflow.
+  </p>
+
+  <h3>Root Cause</h3>
+  <div class="card-grid">
+    <div class="card"><h4>Linked clips not split together</h4><p>Every video+audio import creates a <code>link_group_id</code> pair. The old <code>split_clip_at</code> only split the <em>clicked</em> clip — the linked audio clip on A1 stayed at full length. After the first cut the video track showed two segments but audio was still one piece.</p></div>
+    <div class="card"><h4>Stale clip-track index</h4><p>The timeline keeps a <code>HashMap&lt;ClipId, TrackId&gt;</code> for O(1) look-ups. Direct mutations from <code>split_clip_at</code> never called <code>rebuild_index()</code>.</p></div>
+    <div class="card"><h4>S key only split one selected clip</h4><p>The <code>S</code> key (split at playhead) only split <code>selected_clip_ids.first()</code> — only one track was cut. User had to manually select clips on both V1 and A1.</p></div>
+    <div class="card"><h4>Format question — XML vs JSON</h4><p>The <code>.rook</code> file is JSON and already IS the edit decision list: each clip has <code>source_in</code>, <code>source_duration</code>, <code>timeline_in</code> — exactly what FCP XML / CMX EDL encode. No format change needed.</p></div>
+  </div>
+
+  <h3>Fixes Applied</h3>
+  <div class="table-wrap"><table><thead><tr><th>Fix</th><th>File</th><th>Detail</th><th>Status</th></tr></thead><tbody>
+    <tr><td><strong>Split linked clips atomically</strong></td><td><code>timeline.rs</code></td><td>New <code>split_clip_at</code> collects all clips sharing the same <code>link_group_id</code> that span <code>at_frame</code>, then splits each one. Video and audio cut simultaneously on every blade click.</td><td><span class="done">✅</span></td></tr>
+    <tr><td><strong>Rebuild index after every split</strong></td><td><code>timeline.rs</code></td><td><code>split_clip_at</code> calls <code>rebuild_index()</code> at the end — new clip IDs immediately in O(1) look-up map.</td><td><span class="done">✅</span></td></tr>
+    <tr><td><strong>blade_all_tracks dedup linked clips</strong></td><td><code>timeline.rs</code></td><td>Shift+Cmd+B uses <code>HashSet&lt;ClipId&gt;</code> so linked peers aren't split twice when iterating all tracks.</td><td><span class="done">✅</span></td></tr>
+    <tr><td><strong>S key = blade all at playhead</strong></td><td><code>timeline.rs</code></td><td>Changed from "split first selected clip" to <code>blade_all_tracks(project, *playhead)</code> — cuts every track simultaneously.</td><td><span class="done">✅</span></td></tr>
+  </tbody></table></div>
+
+  <h3>Scrub-and-Cut Workflow</h3>
+  <div class="card-grid">
+    <div class="card"><h4>Click-to-cut (blade tool)</h4><p>Press <kbd>B</kbd> → activate blade. Click anywhere on a clip to split at that exact frame. Linked audio cut simultaneously. Unlimited cuts. Press <kbd>A</kbd> for select tool.</p></div>
+    <div class="card"><h4>Scrub + S key (fastest)</h4><p>Stay in select mode. Drag playhead to cut point. Press <kbd>S</kbd> to cut ALL tracks at playhead. Move to next point, press <kbd>S</kbd> again. No tool switching needed.</p></div>
+    <div class="card"><h4>Shift+Cmd+B — blade all</h4><p>Same as <kbd>S</kbd> but explicit: cuts every clip on every track at current playhead position.</p></div>
+    <div class="card"><h4>.rook file = your EDL</h4><p>Every cut stored as two clip entries with correct <code>source_in</code>/<code>source_duration</code>/<code>timeline_in</code>. Reload project any time to restore all cuts.</p></div>
+  </div>
+
+  <footer class="site-footer">
+    <p>🎬 Rook · Session 15 — Blade Tool · 2026.06.09</p>
+    <p><a href="sessions.html">← All Sessions</a> · <a href="s14-layout.html">S14 →</a></p>
+  </footer>
+
+</main>
+</body>
+</html>

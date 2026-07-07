@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Architecture — Rook</title>
+<link rel="stylesheet" href="../css/rook.css">
+</head>
+<body>
+<main class="page">
+
+  <nav class="site-nav">
+    <a href="../index.html" class="site-nav__logo">🎬 Rook</a>
+    <div class="site-nav__links">
+      <a href="../index.html">Dashboard</a>
+      <a href="ai-roadmap.html">AI Roadmap</a>
+      <a href="current-state.html">Current State</a>
+      <a href="features.html">Features</a>
+      <a href="architecture.html" class="active">Architecture</a>
+      <a href="sessions.html">Sessions</a>
+    </div>
+  </nav>
+
+  <p class="eyebrow">Architecture &amp; Performance</p>
+  <h1>System Architecture</h1>
+  <p class="section-note">
+    Rook is a modular Rust codebase with 8 crates. The render pipeline spans CPU and GPU paths
+    with automatic fallback. The plugin system supports both WASM (wasmtime sandbox) and OFX
+    (libloading) hosts. Performance optimizations include O(1) timeline lookups and WASM module caching.
+  </p>
+
+  <!-- ═══ GPU Compositor ═══ -->
+  <h2 style="margin-top:36px">⚡ GPU Compositor Pipeline</h2>
+  <p class="section-note">
+    The 824-line wgpu compositor pipeline is now live. Preview frames are composited on the GPU
+    (quad transform + 17 blend modes + masks via WGSL) and painted as a native wgpu texture —
+    no per-pixel CPU composite loop, no per-frame <code>ColorImage</code> re-upload.
+  </p>
+
+  <div class="card-grid">
+    <div class="card">
+      <h4>eframe → wgpu backend</h4>
+      <div class="meta">main.rs</div>
+      <p><code>renderer: eframe::Renderer::Wgpu</code> + the <code>wgpu</code> feature.
+      <code>cc.wgpu_render_state</code> (device/queue/egui renderer) is threaded
+      main → RookApp → PreviewPanel. On glow or missing render state, everything falls back
+      to the CPU path untouched.</p>
+    </div>
+    <div class="card">
+      <h4>composite_gpu.rs — the bridge</h4>
+      <div class="meta">rook-ui</div>
+      <p>Uploads decoded frames from the CPU <code>TextureBank</code> into the
+      compositor's wgpu <code>TextureStore</code> (skipped when per-texture
+      <code>version</code> + effect-param hash are unchanged), runs
+      <code>Compositor::render_frame</code>, and registers the output via
+      <code>register_native_texture</code>.</p>
+    </div>
+    <div class="card">
+      <h4>Decode/composite split</h4>
+      <div class="meta">preview.rs</div>
+      <p><code>frame_rgba()</code> split: shared <code>decode_frame_textures()</code>
+      feeds either <code>frame_rgba()</code> (CPU composite) or new
+      <code>frame_gpu()</code> (GPU composite). Same recomposite cache keyed on
+      frame/size/bank-generation.</p>
+    </div>
+    <div class="card">
+      <h4>Render-target pool</h4>
+      <div class="meta">pipeline.rs</div>
+      <p>Targets acquired from a free-list and recycled after each blend;
+      previous frame's output handed back via <code>Compositor::recycle()</code>.
+      Steady-state playback allocates zero GPU textures.</p>
+    </div>
+  </div>
+
+  <!-- ═══ Effects ═══ -->
+  <h2 style="margin-top:36px">✨ Effects Architecture</h2>
+  <div class="card-grid">
+    <div class="card">
+      <h4>CPU Effect Pass</h4>
+      <p>Per-layer effects run on the CPU against the <em>source</em> texture pre-upload:
+      color ops identical; spatial ops (blur/vignette) scale with source instead of canvas —
+      fine for full-frame clips. Effects cached by param hash so they re-render only on change.</p>
+    </div>
+    <div class="card">
+      <h4>GPU Path</h4>
+      <p>All compositor textures are <code>Rgba8UnormSrgb</code> — GPU blends in linear space
+      (more correct than CPU's gamma-space blend). Per-layer effects applied CPU-side pre-upload.
+      WGSL per-layer effect passes planned for future (kills last CPU pixel work).</p>
+    </div>
+    <div class="card">
+      <h4>Scopes Overlay</h4>
+      <p>Forces the CPU path (needs readable pixels). GPU readback for scopes is future work.
+      Scene-wide effects still skipped in both paths (parity). Preview indicator shows
+      <strong>GPU</strong> (cyan) when the wgpu path painted the frame.</p>
+    </div>
+  </div>
+
+  <!-- ═══ Performance ═══ -->
+  <h2 style="margin-top:36px">⚡ Performance Optimizations</h2>
+  <div class="card-grid">
+    <div class="card">
+      <h4>WASM Module Cache</h4>
+      <div class="meta">rook-plugin-host — wasm_host.rs</div>
+      <p><code>HashMap&lt;PathBuf, (SystemTime, Module)&gt;</code> cache. Modules compiled once
+      and reused; recompiled only when file <code>mtime</code> changes. 50–200 ms → &lt;1 µs per frame.</p>
+    </div>
+    <div class="card">
+      <h4>O(1) Clip &amp; Track Lookup</h4>
+      <div class="meta">rook-core — timeline.rs + engine.rs</div>
+      <p>Two <code>#[serde(skip)]</code> HashMap indices: <code>clip_track_index</code> and
+      <code>track_pos_index</code>. Rebuilt via <code>rebuild_index()</code> after every mutation.
+      O(T×C) → O(1) per lookup.</p>
+    </div>
+    <div class="card">
+      <h4>Criterion Benchmark Suite</h4>
+      <div class="meta">rook-core — benches/timeline.rs</div>
+      <p>4 benchmark groups: clip_lookup (linear vs indexed, 200/1k/4k clips), track_lookup
+      (10/50/200 tracks), rebuild_index (cost at each size), serde_roundtrip (200/1k clips).</p>
+    </div>
+    <div class="card">
+      <h4>LRU Frame Ring</h4>
+      <div class="meta">video_preview.rs</div>
+      <p>Per-asset LRU frame ring (64 MB budget, 4–120 frames). Re-scrubbing visited regions
+      returns instantly from cache. Latest-wins coalescing dispatches newest request the moment
+      in-flight decode lands.</p>
+    </div>
+  </div>
+
+  <!-- ═══ Plugins ═══ -->
+  <h2 style="margin-top:36px">🔌 Plugin System</h2>
+  <div class="card-grid">
+    <div class="card">
+      <h4>📦 Data Model</h4>
+      <div class="meta">rook-core</div>
+      <p><code>PluginManifest</code>, <code>PluginParamDef</code>, <code>PluginSource</code>
+      (WasmFile / OfxBundle), <code>PluginCategory</code>. Six <code>EditCommand</code> variants.
+      <code>EffectKind::Plugin(PluginId)</code> slots plugins into the existing effect pipeline.</p>
+    </div>
+    <div class="card">
+      <h4>🟢 WASM Host</h4>
+      <div class="meta">rook-plugin-host — wasmtime sandbox</div>
+      <p>wasmtime sandbox: fuel-metered at 50M units/frame (~10ms cap), 256 MB memory limit,
+      no FS/net/thread access. Host provides <code>log()</code> + <code>get_time()</code> imports.
+      WASM traps caught — plugin crashes cannot bring down the host.</p>
+    </div>
+    <div class="card">
+      <h4>🟠 OFX Host</h4>
+      <div class="meta">rook-plugin-host — OFX 1.4+ via libloading</div>
+      <p><code>libloading</code> cross-platform dlopen. Implements OFX property suite: image alloc,
+      progress, params get/set. Renders via <code>kOfxActionRender</code> with RGBA buffers.
+      SIGSEGV catcher: 3 crashes → auto-disable + warning.</p>
+    </div>
+    <div class="card">
+      <h4>🔗 Param Mapping</h4>
+      <div class="meta">rook-plugin-host — JSON ↔ native bridge</div>
+      <p>Bridges <code>EffectInstance.params</code> (JSON) ↔ plugin-native types. WASM: flattens
+      param defs into linear memory. OFX: serialises to <code>OfxPropertySet</code>. Validates
+      against min/max/choices before dispatch.</p>
+    </div>
+  </div>
+
+  <!-- ═══ Decode Pipeline ═══ -->
+  <h2 style="margin-top:36px">🎥 Decode Pipeline</h2>
+  <div class="card-grid">
+    <div class="card">
+      <h4>macOS — VideoToolbox</h4>
+      <p>AVAssetReader → CVPixelBuffer → NV12 plane extraction → BT.709 RGBA conversion.
+      Fast container probe via raw <code>avformat_open_input</code> FFI (skips codec init).</p>
+    </div>
+    <div class="card">
+      <h4>Linux — GStreamer</h4>
+      <p>GStreamer pipeline with NVDEC → VA‑API → V4L2 → software fallback chain.
+      FLUSH-only seek with deadline-bounded ASYNC_DONE poll. Ring buffer sized 32.
+      Duration queried after preroll to avoid NaN clamp.</p>
+    </div>
+    <div class="card">
+      <h4>Audio — FFmpeg PCM</h4>
+      <p>Two-phase design: <code>probe()</code> reads metadata only (~1ms),
+      <code>decode()</code> extracts full file to 48kHz stereo f32 PCM. Lock-free ring buffer
+      with atomic read/write indices. cpal/ALSA output callback.</p>
+    </div>
+    <div class="card">
+      <h4>File Dialogs — Cross-Platform</h4>
+      <p>macOS: <code>osascript</code> (avoids winit CFRunLoop panic). Linux: <code>rfd</code>
+      (native GTK/XDG portal dialogs). Both gated via <code>#[cfg]</code>. All 8 call sites
+      updated: Import Media, Import Folder, Open, Save As, Import EDL/SRT/iMovie, Cmd+O.</p>
+    </div>
+  </div>
+
+  <!-- ═══ Crate Overview ═══ -->
+  <h2 style="margin-top:36px">📦 Crate Structure</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Crate</th><th>Purpose</th><th>Key Modules</th></tr></thead>
+      <tbody>
+        <tr><td><strong>rook-core</strong></td><td>Data model, edit commands, timeline, project</td><td>Timeline, EditCommand, EditHistory, Project, Clip, Track</td></tr>
+        <tr><td><strong>rook-engine</strong></td><td>Engine orchestrator, undo/redo, persistence</td><td>Engine, apply(), repair_loaded_project()</td></tr>
+        <tr><td><strong>rook-ui</strong></td><td>egui application, panels, preview, compositor</td><td>App, Timeline panel, Preview, composite_cpu, composite_gpu</td></tr>
+        <tr><td><strong>rook-renderer</strong></td><td>wgpu compositor, shaders, render pipeline</td><td>Compositor, pipeline.rs, layer/blend/mask.wgsl</td></tr>
+        <tr><td><strong>rook-decoder-native</strong></td><td>Video decode backends</td><td>macOS: AVFoundation, Linux: GStreamer</td></tr>
+        <tr><td><strong>rook-semantic</strong></td><td>AI semantic object layer</td><td>Event graph, embeddings, ranking, plan packages</td></tr>
+        <tr><td><strong>rook-jobs</strong></td><td>Async job system</td><td>Analysis queue, prerender queue, 16GB budget</td></tr>
+        <tr><td><strong>rook-plugin-host</strong></td><td>WASM + OFX plugin sandbox</td><td>wasmtime host, OFX host, param mapping</td></tr>
+        <tr><td><strong>rook-project-db</strong></td><td>SQLite persistence</td><td>Migrations, project save/load, settings</td></tr>
+        <tr><td><strong>rook-ipc</strong></td><td>Inter-process communication</td><td>semantic.plan.* methods, batch.execute</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <footer class="site-footer">
+    <p>🎬 Rook · Architecture &amp; Performance · 2026.06.11</p>
+    <p><a href="../index.html">← Dashboard</a> · <a href="sessions.html">Sessions →</a></p>
+  </footer>
+
+</main>
+</body>
+</html>

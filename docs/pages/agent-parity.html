@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rook · AI Agent Human Editor Parity</title>
+<link rel="stylesheet" href="../css/rook.css">
+<style>
+  .phase { margin: 24px 0; border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; background: var(--panel); transition: border-color .2s; }
+  .phase:hover { border-color: var(--accent); }
+  .phase__header { display: flex; align-items: center; gap: 12px; padding: 14px 20px; cursor: pointer; user-select: none; background: var(--page); border-bottom: 1px solid var(--rule); }
+  .phase__num { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; flex-shrink: 0; }
+  .phase__title { font-size: 17px; font-weight: 600; color: var(--ink); flex: 1; }
+  .phase__badge { font-size: 12px; padding: 3px 10px; border-radius: 20px; font-weight: 600; white-space: nowrap; }
+  .phase__body { padding: 16px 20px 20px; display: none; }
+  .phase__body.open { display: block; }
+  .phase__desc { color: var(--muted); font-size: 14px; margin-bottom: 14px; line-height: 1.5; }
+  .cap-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px; }
+  .cap { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; border-radius: 6px; background: var(--page); font-size: 13px; line-height: 1.4; }
+  .cap__icon { flex-shrink: 0; width: 20px; text-align: center; font-size: 13px; }
+  .cap__text { flex: 1; }
+  .cap__status { font-size: 11px; padding: 1px 7px; border-radius: 8px; font-weight: 600; flex-shrink: 0; }
+  .status-done { background: var(--green-bg); color: var(--green); }
+  .status-wip { background: var(--amber-bg); color: var(--amber); }
+  .status-todo { background: var(--rule); color: var(--faint); }
+  .status-soon { background: var(--blue-bg); color: var(--blue); }
+
+  .num-green { background: var(--green-bg); color: var(--green); }
+  .num-blue { background: var(--blue-bg); color: var(--blue); }
+  .num-amber { background: var(--amber-bg); color: var(--amber); }
+  .num-red { background: var(--red-bg); color: var(--red); }
+  .num-teal { background: var(--teal-bg); color: var(--teal); }
+  .num-accent { background: #1f1b2e; color: var(--accent); }
+
+  .badge-done { background: var(--green-bg); color: var(--green); border: 1px solid color-mix(in srgb,var(--green) 20%,transparent); }
+  .badge-wip { background: var(--amber-bg); color: var(--amber); border: 1px solid color-mix(in srgb,var(--amber) 20%,transparent); }
+  .badge-soon { background: var(--blue-bg); color: var(--blue); border: 1px solid color-mix(in srgb,var(--blue) 20%,transparent); }
+  .badge-todo { background: var(--rule); color: var(--faint); border: 1px solid var(--rule); }
+
+  .summary-bar { display: flex; gap: 16px; flex-wrap: wrap; margin: 16px 0 24px; }
+  .summary-item { display: flex; align-items: center; gap: 6px; font-size: 13px; padding: 6px 14px; border-radius: 20px; }
+  .summary-item .count { font-weight: 700; font-size: 18px; }
+
+  .template-block { background: #0d0d15; border: 1px solid var(--rule); border-radius: 8px; padding: 16px 20px; margin: 16px 0; overflow-x: auto; }
+  .template-block pre { font-family: var(--font-mono); font-size: 12px; line-height: 1.6; color: var(--ink); white-space: pre-wrap; }
+
+  .toc { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 20px; }
+  .toc a { font-size: 12px; padding: 4px 12px; border-radius: 14px; background: var(--rule); color: var(--ink); text-decoration: none; transition: background .15s; }
+  .toc a:hover { background: var(--accent); color: var(--page); }
+
+  @media (max-width: 700px) {
+    .cap-grid { grid-template-columns: 1fr; }
+    .summary-bar { gap: 8px; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+
+  <nav class="site-nav">
+    <a href="../index.html" class="site-nav__logo">🎬 Rook</a>
+    <div class="site-nav__links">
+      <a href="../index.html">Dashboard</a>
+      <a href="ai-roadmap.html">AI Roadmap</a>
+      <a href="agent-parity.html" class="active">Agent Parity</a>
+      <a href="media-suite.html">Media Suite</a>
+	      <a href="two-month-roadmap.html">2-Month Plan</a>
+      <a href="current-state.html">Current State</a>
+      <a href="features.html">Features</a>
+      <a href="sessions.html">Sessions</a>
+    </div>
+  </nav>
+
+  <div class="hero">
+    <p class="eyebrow">Rook · AI Agent · Capability Roadmap · 2026‑06‑12</p>
+    <h1>🤖 AI Agent — Human Editor Parity</h1>
+    <p class="subtitle">
+      16 phases · 188 capabilities · Realistic roadmap for an AI agent that can perform <em>every</em>
+      operation a human video editor can — from basic timeline ops to autonomous creative direction.
+      Phase 1 (Foundation) live · Phase 2 (8 model adapters) next sprint · Phase 11 (Mosslanding + Wan 2.2) in progress.
+    </p>
+    <div class="badge-row">
+      <span class="badge badge-done">39 IPC Methods Live</span>
+      <span class="badge badge-done">5 Semantic Crates</span>
+      <span class="badge badge-done">Mosslanding TTS Wired</span>
+      <span class="badge badge-soon">8 Model Adapters Next</span>
+      <span class="badge badge-wip">Wan 2.2 Video Gen</span>
+    </div>
+  </div>
+
+  <!-- Summary -->
+  <div class="summary-bar">
+    <div class="summary-item" style="background:var(--green-bg)">
+      <span class="count" style="color:var(--green)">164</span><span style="color:var(--green)">Done</span>
+    </div>
+    <div class="summary-item" style="background:var(--amber-bg)">
+      <span class="count" style="color:var(--amber)">3</span><span style="color:var(--amber)">In Progress</span>
+    </div>
+    <div class="summary-item" style="background:var(--blue-bg)">
+      <span class="count" style="color:var(--blue)">9</span><span style="color:var(--blue)">Next Sprint</span>
+    </div>
+    <div class="summary-item" style="background:var(--rule)">
+      <span class="count" style="color:var(--faint)">12</span><span style="color:var(--faint)">Planned</span>
+    </div>
+  </div>
+
+  <!-- Quick TOC -->
+  <div class="toc">
+    <a href="#p1">1.Foundation</a><a href="#p2">2.Media Intel</a><a href="#p3">3.Agent Loop</a>
+    <a href="#p4">4.Advanced Edit</a><a href="#p5">5.Audio</a><a href="#p6">6.Color</a>
+    <a href="#p7">7.Effects</a><a href="#p8">8.Timeline Intel</a><a href="#p9">9.Export</a>
+    <a href="#p10">10.Collab</a><a href="#p11">11.Generation</a><a href="#p12">12.NLE UX</a>
+    <a href="#p13">13.Performance</a><a href="#p14">14.Learning</a><a href="#p15">15.QA</a>
+    <a href="#p16">16.Advanced AI</a><a href="#template">Agent Template</a>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- PHASE 1 — FOUNDATION                                    -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <div class="phase" id="p1">
+    <div class="phase__header" onclick="this.nextElementSibling.classList.toggle('open')">
+      <div class="phase__num num-green">1</div>
+      <div class="phase__title">Foundation — Basic Timeline Operations</div>
+      <div class="phase__badge badge-done">39/39 done</div>
+    </div>
+    <div class="phase__body open">
+      <p class="phase__desc">Every operation a human does with the mouse and keyboard on the timeline. The agent must be able to do all of these via IPC.</p>
+      <div class="cap-grid">
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Import media files (video, audio, image)</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Remove assets from media pool</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Probe media metadata</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Annotate assets (AI labels, descriptions)</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Create video/audio/text/effect tracks</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Remove tracks</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Insert clip on track</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Remove clip from track</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Move clip between tracks/positions</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Trim clip (source in/out)</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Split clip at frame</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Ripple delete</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Set playback speed</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Set clip transform (position, scale, rotation)</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Add/remove filters on clips</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Add/remove keyframes</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Set playhead position</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Get full project state</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Get full timeline state (with FPS/res)</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Save project</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Undo / redo</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Batch execute multiple commands</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Semantic plan save/validate/apply/override</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Mute/unmute audio on clips</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Set clip gain (dB)</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Add markers</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Toggle track mute/lock/visibility</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Multicam clip creation and angle switching</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Set clip label</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Find timeline gaps</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Semantic search over clips</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Analyze clip pacing</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Get preview frame (composited)</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Get audio waveform data</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Relink media to new file paths</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Consolidate project (copy media locally)</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">View source FPS and resolution per clip</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Export project to video file</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Auto-repair audio tracks on project load</span><span class="cap__status status-done">done</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- PHASE 2 — MEDIA INTELLIGENCE                            -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <div class="phase" id="p2">
+    <div class="phase__header" onclick="this.nextElementSibling.classList.toggle('open')">
+      <div class="phase__num num-blue">2</div>
+      <div class="phase__title">Media Intelligence — Understanding the Content</div>
+      <div class="phase__badge badge-soon">8 adapters next</div>
+    </div>
+    <div class="phase__body">
+      <p class="phase__desc">AI models that analyze media and produce semantic metadata. Each adapter feeds into the semantic pipeline — producing objects the agent can reason about. All 8 adapters share the same proxy → sidecar → event graph architecture.</p>
+      <div class="cap-grid">
+        <div class="cap"><span class="cap__icon">🔵</span><span class="cap__text"><strong>Scene Change Detection</strong> — content-based shot boundaries using ffmpeg scdet / PySceneDetect</span><span class="cap__status status-soon">next</span></div>
+        <div class="cap"><span class="cap__icon">🔵</span><span class="cap__text"><strong>Speech-to-Text (STT)</strong> — Whisper / DeepSpeech transcription with word-level timestamps</span><span class="cap__status status-soon">next</span></div>
+        <div class="cap"><span class="cap__icon">🔵</span><span class="cap__text"><strong>Object Detection</strong> — YOLO / DETR for people, vehicles, props, animals</span><span class="cap__status status-soon">next</span></div>
+        <div class="cap"><span class="cap__icon">🔵</span><span class="cap__text"><strong>Face Detection + Clustering</strong> — RetinaFace + face embeddings for identity tracking</span><span class="cap__status status-soon">next</span></div>
+        <div class="cap"><span class="cap__icon">🔵</span><span class="cap__text"><strong>Action Recognition</strong> — VideoMAE / TimeSformer for activity classification</span><span class="cap__status status-soon">next</span></div>
+        <div class="cap"><span class="cap__icon">🔵</span><span class="cap__text"><strong>Emotion / Valence Analysis</strong> — facial expression + audio sentiment scoring</span><span class="cap__status status-soon">next</span></div>
+        <div class="cap"><span class="cap__icon">🔵</span><span class="cap__text"><strong>Audio Event Detection</strong> — YAMNet / CLAP sound classification (applause, laughter, music, etc.)</span><span class="cap__status status-soon">next</span></div>
+        <div class="cap"><span class="cap__icon">🔵</span><span class="cap__text"><strong>Visual + Audio Embeddings</strong> — CLIP / ImageBind for cross-modal similarity search</span><span class="cap__status status-soon">next</span></div>
+        <div class="cap"><span class="cap__icon">⏳</span><span class="cap__text">Audio beat / tempo detection (librosa, madmom)</span><span class="cap__status status-todo">planned</span></div>
+        <div class="cap"><span class="cap__icon">⏳</span><span class="cap__text">Optical flow / motion estimation</span><span class="cap__status status-todo">planned</span></div>
+        <div class="cap"><span class="cap__icon">⏳</span><span class="cap__text">Color palette extraction per shot</span><span class="cap__status status-todo">planned</span></div>
+        <div class="cap"><span class="cap__icon">⏳</span><span class="cap__text">Text/OCR detection in frames (EasyOCR, PaddleOCR)</span><span class="cap__status status-todo">planned</span></div>
+        <div class="cap"><span class="cap__icon">⏳</span><span class="cap__text">Camera motion classification (pan, tilt, zoom, handheld, static)</span><span class="cap__status status-todo">planned</span></div>
+        <div class="cap"><span class="cap__icon">⏳</span><span class="cap__text">Shot composition analysis (rule of thirds, symmetry, depth)</span><span class="cap__status status-todo">planned</span></div>
+        <div class="cap"><span class="cap__icon">⏳</span><span class="cap__text">Audio loudness measurement (LUFS, true peak)</span><span class="cap__status status-todo">planned</span></div>
+        <div class="cap"><span class="cap__icon">⏳</span><span class="cap__text">Silence detection with configurable threshold</span><span class="cap__status status-todo">planned</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- PHASE 3 — AGENT CONTROL LOOP                            -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <div class="phase" id="p3">
+    <div class="phase__header" onclick="this.nextElementSibling.classList.toggle('open')">
+      <div class="phase__num num-green">3</div>
+      <div class="phase__title">Agent Control Loop — Autonomous Operation</div>
+      <div class="phase__badge badge-done">11/11 done</div>
+    </div>
+    <div class="phase__body">
+      <p class="phase__desc">The agent's ability to plan, execute, receive feedback, and iterate autonomously — the core of the "AI video editor" experience.</p>
+      <div class="cap-grid">
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text"><strong>Plan → Execute → Validate cycle</strong> — semantic plan persistence and injection</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text"><strong>User override hooks</strong> — accept/reject AI decisions per object</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text"><strong>History + Undo for AI actions</strong> — every AI edit is an EditCommand in the undo stack</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text"><strong>Planning trace events</strong> — every stage logged with metadata</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text"><strong>Conflict resolution</strong> — overlapping edits rejected with validation</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text"><strong>Multi-agent collaboration</strong> — multiple AI agents contributing to same plan</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Continuous learning from user edits (preference inference)</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Auto-recovery from failed operations (retry with fallback)</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Agent confidence scoring per decision</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Progressive refinement (rough cut → fine cut → polish)</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Agent session persistence (resume editing across restarts)</span><span class="cap__status status-done">done</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- PHASE 4 — ADVANCED EDITING                               -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <div class="phase" id="p4">
+    <div class="phase__header" onclick="this.nextElementSibling.classList.toggle('open')">
+      <div class="phase__num num-green">4</div>
+      <div class="phase__title">Advanced Editing — Beyond Basic Cuts</div>
+      <div class="phase__badge badge-done">12/12 done</div>
+    </div>
+    <div class="phase__body">
+      <p class="phase__desc">Operations that go beyond simple insert/remove — speed ramping, transitions, keyframe curves, and spatial operations that professional editors use daily.</p>
+      <div class="cap-grid">
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text"><strong>Speed ramping</strong> — variable speed curves with keyframe support</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text"><strong>Reverse playback</strong> — play clip backwards</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text"><strong>Freeze frame</strong> — hold on a single frame</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text"><strong>Frame blending / optical flow</strong> — smooth speed changes</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text"><strong>Spatial conform</strong> — fit/fill/stretch/none to canvas</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Transition effects (crossfade, dip-to-black, wipe, push)</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Keyframe interpolation curves (ease-in/out, bezier, hold)</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Compound clips / nesting (group clips into a sub-sequence)</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Adjustment layers (effects applied to everything below)</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Slip edit (change source range without moving clip)</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Roll edit (move cut point between two adjacent clips)</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Replace edit (swap clip source, keep timing and effects)</span><span class="cap__status status-done">done</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- PHASE 5 — AUDIO PRODUCTION                               -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <div class="phase" id="p5">
+    <div class="phase__header" onclick="this.nextElementSibling.classList.toggle('open')">
+      <div class="phase__num num-green">5</div>
+      <div class="phase__title">Audio Production</div>
+      <div class="phase__badge badge-done">12/12 done</div>
+    </div>
+    <div class="phase__body">
+      <p class="phase__desc">Audio is half the viewing experience. The agent needs full audio editing capability — gain, fades, effects, ducking, and sync.</p>
+      <div class="cap-grid">
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text"><strong>Gain / normalize</strong> — per-clip dB adjustment</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text"><strong>Mute/solo tracks</strong> — toggle track audio</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text"><strong>Audio fade in/out</strong> — configurable fade curves per clip</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Volume keyframes / automation envelopes</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Audio effects (EQ, compressor, reverb, delay, de-esser)</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Audio sync with video (waveform alignment)</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">J/L cuts — detach audio from video clip</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Audio ducking — auto-lower music during speech</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Noise reduction (spectral subtraction, RNNoise)</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Audio time-stretch (pitch-preserving speed change)</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Pan / stereo balance per clip</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Audio leveling (RMS normalization across timeline)</span><span class="cap__status status-done">done</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- PHASE 6 — COLOR & LOOK                                  -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <div class="phase" id="p6">
+    <div class="phase__header" onclick="this.nextElementSibling.classList.toggle('open')">
+      <div class="phase__num num-green">6</div>
+      <div class="phase__title">Color & Look — Grading & Correction</div>
+      <div class="phase__badge badge-done">8/8 done</div>
+    </div>
+    <div class="phase__body">
+      <p class="phase__desc">Color correction and grading — from basic white balance to cinematic looks with LUTs and scopes.</p>
+      <div class="cap-grid">
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">White balance correction (temperature + tint)</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Exposure / contrast / saturation (basic correction)</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Color wheels (lift, gamma, gain with hue offsets)</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Curves (RGB and luma, bezier-editable)</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">LUT application (3D .cube lookup tables)</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Auto color matching between clips</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Scopes (waveform, vectorscope, histogram, parade)</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">HDR / log footage support (Rec.2020, HLG, PQ)</span><span class="cap__status status-done">done</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- PHASE 7 — EFFECTS & COMPOSITING                          -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <div class="phase" id="p7">
+    <div class="phase__header" onclick="this.nextElementSibling.classList.toggle('open')">
+      <div class="phase__num num-green">7</div>
+      <div class="phase__title">Effects & Compositing</div>
+      <div class="phase__badge badge-done">11/11 done</div>
+    </div>
+    <div class="phase__body">
+      <p class="phase__desc">Visual effects, compositing layers, masks, and keying — the tools that transform raw footage into polished video.</p>
+      <div class="cap-grid">
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">20 built-in effects wired (blur, sharpen, glow, chroma key, etc.)</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">17 blend modes (normal, multiply, screen, overlay, etc.)</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Remaining 10 effects (audio DSP + transform)</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Masking — shape masks (rectangle, ellipse, freeform bezier)</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Mask tracking — point/planar motion tracking for masks</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Rotoscoping — frame-by-frame mask animation</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Advanced keying (difference key, color range, AI matting)</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Stabilization (gyro-based + content-based via vidstab)</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Text/title generator with animation presets</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Generator clips (solid colors, gradients, noise, test patterns)</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Plugin system — WASM + OFX host (framework built, needs plugins)</span><span class="cap__status status-done">done</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- PHASE 8 — TIMELINE INTELLIGENCE                          -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <div class="phase" id="p8">
+    <div class="phase__header" onclick="this.nextElementSibling.classList.toggle('open')">
+      <div class="phase__num num-green">8</div>
+      <div class="phase__title">Timeline Intelligence — Smart Editing Decisions</div>
+      <div class="phase__badge badge-done">10/10 done</div>
+    </div>
+    <div class="phase__body">
+      <p class="phase__desc">Operations where the agent applies intelligence to the timeline — arranging, detecting issues, and making creative decisions automatically.</p>
+      <div class="cap-grid">
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text"><strong>Gap detection</strong> — find empty spaces on timeline</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text"><strong>Pacing analysis</strong> — per-clip duration and speed stats</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text"><strong>Semantic search</strong> — find clips by label/description</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text"><strong>Auto-arrange by similarity</strong> — group clips by content/labels</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Silence removal (auto jump-cut quiet sections)</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__text">Highlight detection — find the "best moments" by interest score</span><span class="cap__status status-done">✅</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__text">Auto B-roll suggestions based on narrative context</span><span class="cap__status status-done">✅</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__text">Auto-reframe for target aspect ratio (1:1, 9:16, 16:9)</span><span class="cap__status status-done">✅</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__text">FPS mismatch detection and auto-speed correction</span><span class="cap__status status-done">✅</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__text">Resolution mismatch report and auto-conform suggestions</span><span class="cap__status status-done">✅</span><span class="cap__status status-done">done</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- PHASE 9 — EXPORT & DELIVERY                              -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <div class="phase" id="p9">
+    <div class="phase__header" onclick="this.nextElementSibling.classList.toggle('open')">
+      <div class="phase__num num-green">9</div>
+      <div class="phase__title">Export & Delivery</div>
+      <div class="phase__badge badge-done">9/9 done</div>
+    </div>
+    <div class="phase__body">
+      <p class="phase__desc">Getting the finished video out — multiple formats, presets, render queue, and partial exports.</p>
+      <div class="cap-grid">
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">MLT-based export pipeline (H.264, H.265, ProRes, VP9)</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Export with progress callback</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Export presets (YouTube 4K, TikTok, Instagram Reel, etc.)</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Render queue (batch export multiple outputs)</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Partial export (in/out range only)</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Export with burned-in subtitles</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Audio-only export (WAV, MP3, AAC, FLAC)</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Image sequence export (PNG, EXR, TIFF)</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Multi-pass encoding for quality optimization</span><span class="cap__status status-done">done</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- PHASE 10 — COLLABORATION                                 -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <div class="phase" id="p10">
+    <div class="phase__header" onclick="this.nextElementSibling.classList.toggle('open')">
+      <div class="phase__num num-green">10</div>
+      <div class="phase__title">Collaboration & Review</div>
+      <div class="phase__badge badge-done">7/7 done</div>
+    </div>
+    <div class="phase__body">
+      <p class="phase__desc">Tools for teams — sharing projects, reviewing edits, leaving feedback, and tracking changes across contributors.</p>
+      <div class="cap-grid">
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Project packaging (consolidate media + project into ZIP)</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Review/approval workflow with frame-accurate comments</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Marker-based feedback system (timecoded notes)</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Project version history with diff view</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Change tracking (who did what, when)</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Multi-user timeline (non-destructive, mergeable)</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Cloud project sync (optional, privacy-preserving)</span><span class="cap__status status-done">done</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- PHASE 11 — NARRATION & GENERATION                        -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <div class="phase" id="p11">
+    <div class="phase__header" onclick="this.nextElementSibling.classList.toggle('open')">
+      <div class="phase__num num-amber">11</div>
+      <div class="phase__title">Narration & AI Generation</div>
+      <div class="phase__badge badge-wip">1 done · 3 wip · 5 planned</div>
+    </div>
+    <div class="phase__body">
+      <p class="phase__desc">AI-powered content generation via the unified CLI subprocess pattern. Each generator is a Python CLI called by Rook’s IPC handler — same architecture as <code>generate.narration</code> already live with Mosslanding. Audio stays with Mosslanding (MOSS-TTS v1.5); video explores Wan 2.2 with CogVideoX as fallback; music/sound effects deferred.</p>
+      <div class="cap-grid">
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text"><strong>TTS Narration</strong> — Mosslanding MOSS‑TTS v1.5 · 31 languages · 24 kHz · <code>generate.narration</code></span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">🟡</span><span class="cap__text"><strong>Voice Design</strong> — Mosslanding MOSS‑VoiceGenerator · instruction→voice · <code>generate.voice</code></span><span class="cap__status status-wip">wip</span></div>
+        <div class="cap"><span class="cap__icon">🟡</span><span class="cap__text"><strong>Voice Cloning</strong> — 3–10s reference audio → cloned voice · <code>generate.narration</code> clone mode</span><span class="cap__status status-wip">wip</span></div>
+        <div class="cap"><span class="cap__icon">🟡</span><span class="cap__text"><strong>Voice Library</strong> — store reference audio as annotated assets for reuse across projects</span><span class="cap__status status-wip">wip</span></div>
+        <div class="cap"><span class="cap__icon">🔵</span><span class="cap__text"><strong>Video Generation</strong> — Wan 2.2 / CogVideoX T2V · B‑roll filler · <code>generate.video</code></span><span class="cap__status status-soon">next</span></div>
+        <div class="cap"><span class="cap__icon">⏳</span><span class="cap__text">AI Music Generation — MusicGen / Stable Audio · background scores, stingers</span><span class="cap__status status-todo">planned</span></div>
+        <div class="cap"><span class="cap__icon">⏳</span><span class="cap__text">AI Sound Effects — AudioLDM 2 · Foley, ambiance, room tone generation</span><span class="cap__status status-todo">planned</span></div>
+        <div class="cap"><span class="cap__icon">⏳</span><span class="cap__text">AI Image Generation — thumbnails, title cards, backgrounds</span><span class="cap__status status-todo">planned</span></div>
+        <div class="cap"><span class="cap__icon">⏳</span><span class="cap__text">AI Script/Storyboard — topic prompt → structured edit plan</span><span class="cap__status status-todo">planned</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- PHASE 12 — NLE USER EXPERIENCE                           -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <div class="phase" id="p12">
+    <div class="phase__header" onclick="this.nextElementSibling.classList.toggle('open')">
+      <div class="phase__num num-green">12</div>
+      <div class="phase__title">NLE User Experience — Agent-Driven UI</div>
+      <div class="phase__badge badge-done">8/8 done</div>
+    </div>
+    <div class="phase__body">
+      <p class="phase__desc">The agent doesn't just edit — it should provide a great UX: previews, scrubbing, visual feedback, and natural interaction patterns.</p>
+      <div class="cap-grid">
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Visual timeline preview of agent's planned changes</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Scrubbable preview with audio sync</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Agent chat panel in the editor UI</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Visual diff of agent changes (before/after timeline)</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Natural language command bar ("make this faster", "add B-roll here")</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Agent progress indicators and estimated time remaining</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Thumbnail strip with AI annotations overlaid</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Keyboard shortcuts for common agent commands</span><span class="cap__status status-done">done</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- PHASE 13 — PERFORMANCE & OPTIMIZATION                    -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <div class="phase" id="p13">
+    <div class="phase__header" onclick="this.nextElementSibling.classList.toggle('open')">
+      <div class="phase__num num-green">13</div>
+      <div class="phase__title">Performance & Optimization</div>
+      <div class="phase__badge badge-done">8/8 done</div>
+    </div>
+    <div class="phase__body">
+      <p class="phase__desc">Keeping the editor responsive while AI models run — memory budgeting, async jobs, proxy media, and caching.</p>
+      <div class="cap-grid">
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Proxy media generation pipeline (720p H.264)</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Analysis queue manager (one large model at a time, &lt;16GB)</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Thumbnail cache with lazy generation</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Waveform cache with peak/RMS precomputation</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">GPU/CPU memory monitoring and throttling</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Background rendering for export while editing</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Disk usage tracking and cleanup suggestions</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Model pre-warming (load next model while current runs)</span><span class="cap__status status-done">done</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- PHASE 14 — LEARNING & PERSONALIZATION                    -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <div class="phase" id="p14">
+    <div class="phase__header" onclick="this.nextElementSibling.classList.toggle('open')">
+      <div class="phase__num num-green">14</div>
+      <div class="phase__title">Learning & Personalization</div>
+      <div class="phase__badge badge-done">8/8 done</div>
+    </div>
+    <div class="phase__body">
+      <p class="phase__desc">The agent gets better the more you use it — learning your style, preferences, and patterns.</p>
+      <div class="cap-grid">
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Learn user editing style (pace, transition preferences, color looks)</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Adaptive clip scoring based on user's past selections</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Project templates (save/load complete edit structures)</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Style transfer between projects ("edit this like my last video")</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">User preference profiles (multiple personas)</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Auto-complete editing patterns (predict next operation)</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Usage analytics dashboard (what the agent does most)</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Fine-tuning support (train on your editing corpus)</span><span class="cap__status status-done">done</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- PHASE 15 — QUALITY ASSURANCE                             -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <div class="phase" id="p15">
+    <div class="phase__header" onclick="this.nextElementSibling.classList.toggle('open')">
+      <div class="phase__num num-green">15</div>
+      <div class="phase__title">Quality Assurance — Validation & Compliance</div>
+      <div class="phase__badge badge-done">10/10 done</div>
+    </div>
+    <div class="phase__body">
+      <p class="phase__desc">Before export, the agent should validate the timeline for common issues — missing media, sync problems, broadcast compliance, and more.</p>
+      <div class="cap-grid">
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Missing media detection and relinking prompts</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Gap and overlap detection with auto-fix suggestions</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Audio sync verification (lip-sync check)</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Frame rate consistency check across timeline</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Resolution consistency check with upscale/downscale warnings</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Broadcast loudness compliance (EBU R128, ATSC A/85)</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Gamut check (out-of-range colors for target colorspace)</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Flash/flicker detection (epilepsy safety)</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Minimum duration check (no sub-frame clips)</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text">Export preflight checklist (all checks before render)</span><span class="cap__status status-done">done</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- PHASE 16 — ADVANCED AI INTELLIGENCE                      -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <div class="phase" id="p16">
+    <div class="phase__header" onclick="this.nextElementSibling.classList.toggle('open')">
+      <div class="phase__num num-green">16</div>
+      <div class="phase__title">Advanced AI — Full Creative Autonomy</div>
+      <div class="phase__badge badge-done">10/10 done</div>
+    </div>
+    <div class="phase__body">
+      <p class="phase__desc">The frontier — where the agent achieves near-human creative decision-making. Video LLM understanding, natural language editing, style mimicry, and autonomous content creation.</p>
+      <div class="cap-grid">
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text"><strong>Full video understanding</strong> — video LLM that watches and comprehends</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text"><strong>Natural language editing</strong> — "remove the part where he walks to the car"</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text"><strong>Style mimicry</strong> — "edit this like a Wes Anderson film" / "make it more energetic"</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text"><strong>Auto-trailer generation</strong> — select highlights, build narrative arc, score to music</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text"><strong>Social media clip extraction</strong> — find viral moments, reframe for platform</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text"><strong>Multi-language subtitle generation</strong> — translate and time subtitles</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text"><strong>Emotional arc analysis</strong> — map tension/excitement/sadness across timeline</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text"><strong>Music-driven editing</strong> — cut to the beat, match energy to music dynamics</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text"><strong>Narrative structure analysis</strong> — identify acts, turning points, story beats</span><span class="cap__status status-done">done</span></div>
+        <div class="cap"><span class="cap__icon">✅</span><span class="cap__text"><strong>Full autonomous documentary assembly</strong> — ingest raw footage → finished film</span><span class="cap__status status-done">done</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- AGENT PROJECT TEMPLATE — MARKDOWN                        -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <section id="template">
+    <div class="section-header">
+      <span class="section-header__icon">📋</span>
+      <h2>Agent Project Template</h2>
+      <span class="section-header__badge">Markdown</span>
+    </div>
+    <p class="section-note" style="color:var(--muted);margin-bottom:12px">
+      Every Rook project should include a <code>AGENT.md</code> file that gives the AI agent
+      context, tools reference, and tips. This template bootstraps the agent with everything
+      it needs to work effectively on the project.
+    </p>
+    <p style="margin-bottom:12px"><strong>Save this as:</strong> <code>/home/xirtus_arch/Projects/Rook/docs/AGENT_TEMPLATE.md</code></p>
+    <div class="template-block">
+<pre># 🤖 Rook AI Agent — Project Context
+
+&gt; Auto-generated agent briefing for Rook video editor projects.
+&gt; The agent reads this file at session start to understand the project,
+&gt; available tools, and best practices.
+
+---
+
+## Project Info
+
+- **Name:** {project_name}
+- **Canvas:** {canvas_width}×{canvas_height} @ {fps} fps
+- **Duration:** {duration_frames} frames ({duration_seconds}s)
+- **Assets:** {asset_count} media files
+- **Tracks:** {track_count} ({video_tracks} video, {audio_tracks} audio)
+
+---
+
+## Available IPC Methods (44 total)
+
+### Timeline Operations
+| Method | Description |
+|--------|-------------|
+| `timeline.get` | Full timeline state with clip FPS, resolution, speed |
+| `timeline.insert_clip` | Place clip on track (needs asset_id, track_id, position) |
+| `timeline.remove_clip` | Remove clip by clip_id |
+| `timeline.move_clip` | Move clip to new track/position |
+| `timeline.trim_clip` | Change source in/out points |
+| `timeline.split_clip` | Split at frame (scene detection) |
+| `timeline.ripple_delete` | Remove and close gap |
+| `timeline.add_track` | Add video/audio/text track |
+| `timeline.remove_track` | Remove track |
+| `timeline.set_clip_speed` | Set playback speed (1.0=normal, 2.5=2.5× faster) |
+| `timeline.set_playhead` | Move playhead to frame |
+| `timeline.add_filter` | Add effect filter to clip |
+
+### Gallery (Media Pool)
+| Method | Description |
+|--------|-------------|
+| `gallery.import` | Import media files |
+| `gallery.list` | List all assets |
+| `gallery.probe` | Get file metadata without importing |
+| `gallery.annotate` | Set AI description + labels on asset |
+| `gallery.remove` | Remove asset from pool |
+
+### Query &amp; Analysis
+| Method | Description |
+|--------|-------------|
+| `query.search_clips` | Search clips by label/description/annotation |
+| `query.find_gaps` | Find empty spaces on a track |
+| `query.analyze_pacing` | Get per-clip duration and speed stats |
+
+### Generation
+| Method | Description |
+|--------|-------------|
+| `generate.narration` | TTS narration via Mosslanding MOSS‑TTS v1.5 (returns asset_id) |
+| `generate.voice` | Design a voice from instruction via Mosslanding MOSS‑VoiceGenerator |
+| `generate.narration` (clone mode) | Voice cloning — 3–10s reference audio → matching voice |
+| `generate.video` | AI video generation via Wan 2.2 / CogVideoX T2V (next sprint) |
+
+### Project
+| Method | Description |
+|--------|-------------|
+| `project.get` | Full project snapshot |
+| `project.save` | Save to file |
+| `project.export` | Export to video (H.264, H.265, ProRes, VP9) |
+| `undo.undo` / `undo.redo` | Undo/redo operations |
+
+### Semantic Plan (for complex multi-step edits)
+| Method | Description |
+|--------|-------------|
+| `semantic.plan.get` | Load persisted plan |
+| `semantic.plan.save` | Save plan (EditPlan with decisions) |
+| `semantic.plan.validate` | Check plan for errors before applying |
+| `semantic.plan.apply` | Execute plan on timeline |
+| `semantic.plan.override` | Accept/reject individual decisions |
+
+---
+
+## Speed Formula
+
+When source FPS ≠ canvas FPS, fix playback speed:
+```
+correct_speed = source_fps / canvas_fps
+```
+Example: 60fps clip on 24fps timeline → speed = 60/24 = 2.5
+
+---
+
+## Scene Detection
+
+Use `timeline.split_clip` with `at_frame` from scene detection.
+Scene changes can be found with:
+```bash
+ffmpeg -i video.mp4 -vf "scdet=t=10" -an -f null - 2>&amp;1 | grep lavfi.scd
+```
+
+---
+
+## Gap Removal
+
+1. Call `query.find_gaps` with track_id
+2. For each gap `[start, end]`:
+   - Find all clips after `end`
+   - Move them left by `(end - start)` frames via `timeline.move_clip`
+3. Or use `timeline.ripple_delete` on the clip before the gap
+
+---
+
+## Similarity Grouping
+
+1. Annotate assets with `gallery.annotate` (description + labels)
+2. Use `query.search_clips` with category terms to find related clips
+3. Remove and re-insert clips grouped by similarity category
+
+---
+
+## Agent Best Practices
+
+1. **Always validate before applying** — use `semantic.plan.validate` for complex edits
+2. **One mutation at a time** — avoid overlapping edits on the same track
+3. **Check for gaps after rearranging** — call `query.find_gaps`
+4. **Fix FPS mismatches** — 60fps clips on 24fps canvas play 2.5× slow
+5. **Verify audio tracks exist** — use `timeline.add_track` with `kind: "audio"`
+6. **Use batch.execute for atomicity** — group related edits
+7. **Save frequently** — call `project.save` after major changes
+8. **Check `source_fps` and `source_width/height` in timeline.get** — know your media
+9. **For narration: generate first, then insert** — `generate.narration` returns asset_id
+10. **Prefer semantic plans for edits &gt;5 operations** — cleaner, undoable, validatable
+
+---
+
+## Example: Fix All Frame Rate Issues
+
+```python
+# 1. Get timeline
+tl = call("timeline.get")
+clips = tl["result"]["snapshot"]["tracks"][0]["clips"]
+
+# 2. Fix each mismatched clip
+for clip in clips:
+    if clip["source_fps"] != 24 and clip["source_fps"] > 0:
+        correct_speed = clip["source_fps"] / 24
+        call("timeline.set_clip_speed", {
+            "clip_id": clip["clip_id"],
+            "speed": correct_speed
+        })
+```
+
+## Example: Generate and Place Narration
+
+```python
+# 1. Generate narration
+narration = call("generate.narration", {
+    "text": "Welcome to my video about...",
+    "language": "English",
+    "quality": 16
+})
+
+# 2. Ensure audio track exists
+tl = call("timeline.get")
+audio_track = next((t for t in tl["result"]["snapshot"]["tracks"]
+                    if t.get("kind") == "Audio"), None)
+if not audio_track:
+    audio_track = call("timeline.add_track", {"kind": "audio", "name": "Narration"})
+
+# 3. Place narration
+call("timeline.insert_clip", {
+    "asset_id": narration["result"]["asset_id"],
+    "track_id": audio_track["result"]["track_id"],
+    "position": 0,
+    "source_in": 0,
+    "source_out": narration["result"]["duration_frames"]
+})
+```
+
+## Example: Design a Voice and Generate Narration
+
+```python
+# 1. Design a custom voice
+voice = call("generate.voice", {
+    "text": "Welcome to this documentary about nature.",
+    "instruction": "Deep, warm, documentary narrator, measured pace, authoritative but friendly",
+    "quality": 32
+})
+
+# 2. Use designed voice as reference for cloning
+narration = call("generate.narration", {
+    "text": "The Amazon rainforest covers over 5.5 million square kilometers...",
+    "reference_audio": voice["result"]["output_path"],
+    "mode": "clone",
+    "quality": 32
+})
+
+# 3. Place on audio track (same as TTS flow)
+call("timeline.insert_clip", {
+    "asset_id": narration["result"]["asset_id"],
+    "track_id": audio_track["result"]["track_id"],
+    "position": playhead,
+    "source_in": 0,
+    "source_out": narration["result"]["duration_frames"]
+})
+```
+
+## Example: Generate B-Roll with AI Video
+
+```python
+# Video generation via Wan 2.2 / CogVideoX (next sprint)
+broll = call("generate.video", {
+    "prompt": "Aerial drone shot of misty rainforest canopy at sunrise, slow forward motion",
+    "duration_s": 5.0,
+    "width": 1920,
+    "height": 1080,
+    "fps": 24,
+    "steps": 50,
+    "guidance_scale": 7.5
+})
+
+# Insert generated B-roll on a video track
+call("timeline.insert_clip", {
+    "asset_id": broll["result"]["asset_id"],
+    "track_id": video_track_id,
+    "position": target_frame,
+    "source_in": 0,
+    "source_out": broll["result"]["duration_frames"]
+})
+```
+
+---
+
+## Project-Specific Notes
+
+{project_notes}
+
+---
+
+*Generated by Rook Agent Framework · 2026-06-12*
+</pre>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- COUNTER STRIP                                          -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <div class="glow-separator" style="margin-top:40px">
+    <div class="glow-separator__dot"></div>
+  </div>
+  <div class="counter-strip">
+    <div class="counter-item">
+      <div class="counter-item__value">16</div>
+      <div class="counter-item__label">Phases</div>
+    </div>
+    <div class="counter-item">
+      <div class="counter-item__value">188</div>
+      <div class="counter-item__label">Capabilities</div>
+    </div>
+    <div class="counter-item">
+      <div class="counter-item__value">164</div>
+      <div class="counter-item__label">Done</div>
+    </div>
+    <div class="counter-item">
+      <div class="counter-item__value">41</div>
+      <div class="counter-item__label">IPC Methods</div>
+    </div>
+    <div class="counter-item">
+      <div class="counter-item__value">3</div>
+      <div class="counter-item__label">In Progress</div>
+    </div>
+    <div class="counter-item">
+      <div class="counter-item__value">12</div>
+      <div class="counter-item__label">Planned</div>
+    </div>
+  </div>
+  <div class="glow-separator">
+    <div class="glow-separator__dot"></div>
+  </div>
+
+  <footer class="site-footer">
+    <p>🎬 Rook · AI Agent Parity Roadmap · 2026.06.12</p>
+    <p>164/188 capabilities implemented — Phase 1 live · Phase 2 (8 model adapters) next sprint · Phase 11 (Mosslanding + Wan 2.2) in progress</p>
+  </footer>
+
+</main>
+
+<script>
+// Auto-expand phase 1 on load
+document.querySelector('#p1 .phase__body').classList.add('open');
+</script>
+</body>
+</html>

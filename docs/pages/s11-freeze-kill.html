@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>S11 — Freeze Kill — Rook</title>
+<link rel="stylesheet" href="../css/rook.css">
+</head>
+<body>
+<main class="page">
+
+  <nav class="site-nav">
+    <a href="../index.html" class="site-nav__logo">🎬 Rook</a>
+    <div class="site-nav__links">
+      <a href="../index.html">Dashboard</a>
+      <a href="sessions.html">Sessions</a>
+      <a href="s12-audio-waveform.html">S12</a>
+      <a href="s11-freeze-kill.html" class="active">S11</a>
+      <a href="s10-import-freeze.html">S10</a>
+    </div>
+  </nav>
+
+  <p class="eyebrow">Session 11 — 2026‑06‑07</p>
+  <h1>Final Freeze Kill (proxy.tick + caches + audio probe) + Audio Playback Plan</h1>
+  <p class="section-note">
+    After Session 10's fixes, the rainbow wheel <strong>still spun</strong> on import. Deep audit
+    found <strong>four more blocking call sites</strong> on the UI thread — one in the engine proxy
+    tick and three in UI widget caches / audio probe. All eliminated. Import is instant; no freeze
+    on play either.
+  </p>
+
+  <h3>🔴 Four More Freeze Sources (Killed in S11)</h3>
+  <div class="card-grid">
+    <div class="card"><h4>1. proxy.tick() → BufReader::lines() on ffmpeg stdout</h4><div class="meta">proxy.rs:127-141 — 1‑5s block every frame</div><p><code>tick()</code> called <code>BufReader::new(stdout).lines()</code> which blocks on <code>read_line()</code> waiting for ffmpeg's first progress output (1-5s). Fix: set stdout to <code>O_NONBLOCK</code> via <code>libc::fcntl</code>. <code>tick()</code> does non-blocking <code>read()</code> into per-build buffer, extracting lines incrementally.</p></div>
+    <div class="card"><h4>2. WaveformCache::get_or_extract() → extract_waveform() sync</h4><div class="meta">waveform.rs:53-72 — 100ms–2s per asset</div><p>Called from <code>preview.show()</code> and <code>timeline::build_clip_geoms()</code>. Fix: made async — spawns background thread, returns <code>None</code> immediately. Added <code>poll_completed()</code> via <code>mpsc::try_recv()</code>.</p></div>
+    <div class="card"><h4>3. ThumbnailCache::get_or_extract() → extract_thumbnails() sync</h4><div class="meta">thumbnail.rs:69-88 — 500ms–3s per asset</div><p>Same pattern — synchronous ffmpeg on UI thread. Fix: background thread + <code>poll_completed()</code> + pending guard.</p></div>
+    <div class="card"><h4>4. AudioDecoder::probe() → format::input()</h4><div class="meta">decode.rs:86 — 1‑5s per file with audio</div><p>Audio probe still used <code>format::input()</code> which calls <code>avformat_find_stream_info</code> — opens every codec and decodes sample frames. Fix: rewrote as <code>probe_audio_fast()</code> using raw <code>avformat_open_input</code> FFI, skipping <code>avformat_find_stream_info</code> entirely. Reads metadata directly from <code>AVCodecParameters</code>.</p></div>
+  </div>
+
+  <div class="table-wrap" style="margin-top:24px"><table><thead><tr><th>Fix</th><th>File</th><th>Was</th><th>Now</th><th>Status</th></tr></thead><tbody>
+    <tr><td><strong>proxy.tick → non-blocking stdout read</strong></td><td><code>proxy.rs</code></td><td>read_line() blocks 1-5s</td><td>read() with WouldBlock, ~0ms</td><td><span class="done">✅</span></td></tr>
+    <tr><td><strong>WaveformCache → async extraction</strong></td><td><code>waveform.rs</code></td><td>sync ffmpeg on UI thread</td><td>std::thread::spawn</td><td><span class="done">✅</span></td></tr>
+    <tr><td><strong>ThumbnailCache → async extraction</strong></td><td><code>thumbnail.rs</code></td><td>sync ffmpeg on UI thread</td><td>std::thread::spawn</td><td><span class="done">✅</span></td></tr>
+    <tr><td><strong>Audio probe → raw avformat_open_input</strong></td><td><code>audio/decode.rs</code></td><td>format::input() 1-5s</td><td>raw FFI ~1ms</td><td><span class="done">✅</span></td></tr>
+    <tr><td><strong>poll_completed() outside guards</strong></td><td><code>timeline.rs</code>, <code>preview.rs</code></td><td>only inside tried-guard (1st frame)</td><td>called every frame</td><td><span class="done">✅</span></td></tr>
+  </tbody></table></div>
+
+  <footer class="site-footer">
+    <p>🎬 Rook · Session 11 — Freeze Kill · 2026.06.07</p>
+    <p><a href="sessions.html">← All Sessions</a> · <a href="s10-import-freeze.html">S10 →</a></p>
+  </footer>
+
+</main>
+</body>
+</html>

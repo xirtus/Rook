@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Semantic Pipeline · Rook</title>
+<link rel="stylesheet" href="../css/rook.css">
+</head>
+<body>
+<main class="page">
+
+  <nav class="site-nav">
+    <a href="../index.html" class="site-nav__logo">🎬 Rook</a>
+    <div class="site-nav__links">
+      <a href="../index.html">Dashboard</a>
+      <a href="ai-roadmap.html">AI Roadmap</a>
+      <a href="current-state.html">Current State</a>
+      <a href="features.html">Features</a>
+      <a href="system-architecture.html">Architecture</a>
+      <a href="sessions.html">Sessions</a>
+    </div>
+  </nav>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- HERO                                                -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <div class="hero">
+    <p class="eyebrow">Foundation Complete · 5 Crates · 39 Tests · Phase 2 In Progress</p>
+    <h1>AI Semantic Pipeline</h1>
+    <p class="subtitle">
+      The end-to-end pipeline that transforms raw media into semantically-aware edits.
+      Media passes through 7 stages — proxy creation, sidecar metadata, AI analysis, event
+      graphing, interest ranking, edit planning, and timeline injection. Foundation is built
+      and tested. Phase 2 adds the 8 model adapters.
+    </p>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- PIPELINE OVERVIEW — EXPANDED FLOW                     -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <section>
+    <div class="section-header">
+      <span class="section-header__icon">🔗</span>
+      <h2>Pipeline Overview</h2>
+      <span class="section-header__badge">7 Stages</span>
+    </div>
+
+    <div class="arch-map">
+      <div class="arch-map__title">End-to-End Semantic Workflow</div>
+      <div class="arch-map__subtitle">Click any stage icon to jump to its detailed breakdown</div>
+
+      <div class="pipeline-viz">
+        <div class="pipeline-flow">
+          <a href="#media-proxy" class="pipeline-step pipeline-step--link">
+            <div class="pipeline-icon">📼</div>
+            <div class="pipeline-label">Media Proxy</div>
+            <div class="pipeline-sublabel">720p H.264</div>
+          </a>
+          <div class="pipeline-arrow">→</div>
+          <a href="#sidecar" class="pipeline-step pipeline-step--link">
+            <div class="pipeline-icon">📋</div>
+            <div class="pipeline-label">Sidecar File</div>
+            <div class="pipeline-sublabel">JSON metadata</div>
+          </a>
+          <div class="pipeline-arrow">→</div>
+          <a href="#analysis" class="pipeline-step pipeline-step--link">
+            <div class="pipeline-icon">🔍</div>
+            <div class="pipeline-label">Analysis</div>
+            <div class="pipeline-sublabel">8 adapters</div>
+          </a>
+          <div class="pipeline-arrow">→</div>
+          <a href="#event-graph" class="pipeline-step pipeline-step--link">
+            <div class="pipeline-icon">🕸️</div>
+            <div class="pipeline-label">Event Graph</div>
+            <div class="pipeline-sublabel">Semantic events</div>
+          </a>
+          <div class="pipeline-arrow">→</div>
+          <a href="#ranking" class="pipeline-step pipeline-step--link">
+            <div class="pipeline-icon">📊</div>
+            <div class="pipeline-label">Ranking</div>
+            <div class="pipeline-sublabel">Interest scoring</div>
+          </a>
+          <div class="pipeline-arrow">→</div>
+          <a href="#edit-plan" class="pipeline-step pipeline-step--link">
+            <div class="pipeline-icon">📝</div>
+            <div class="pipeline-label">Edit Plan</div>
+            <div class="pipeline-sublabel">Timeline ops</div>
+          </a>
+          <div class="pipeline-arrow">→</div>
+          <a href="#timeline-inject" class="pipeline-step pipeline-step--link">
+            <div class="pipeline-icon">🎬</div>
+            <div class="pipeline-label">Timeline</div>
+            <div class="pipeline-sublabel">Injected edits</div>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- STAGE 1: MEDIA PROXY                                 -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <div class="glow-separator"><div class="glow-separator__dot"></div></div>
+
+  <section id="media-proxy">
+    <div class="pipeline-stage-header">
+      <span class="pipeline-stage-header__num">01</span>
+      <div>
+        <h2>Media Proxy</h2>
+        <span class="pipeline-stage-header__tag">Input Stage · Fully Implemented</span>
+      </div>
+    </div>
+
+    <div class="detail-card">
+      <div class="detail-card__body">
+        <div class="detail-grid">
+          <div class="detail-block">
+            <h4>What It Does</h4>
+            <p class="stage-desc">Creates a lightweight 720p H.264 proxy of the source media. This proxy is fast to decode, small to store, and serves as the reference clip for all downstream AI analysis. The original media is only accessed for final export.</p>
+            <div class="stage-data-box">
+              <div class="stage-data-box__title">Input → Output</div>
+              <div class="stage-data-box__flow">
+                <code>source.mp4 (4K, 2GB)</code>
+                <span class="stage-data-box__arrow">→</span>
+                <code>proxy.mp4 (720p, 80MB)</code>
+              </div>
+            </div>
+          </div>
+          <div class="detail-block">
+            <h4>Implementation</h4>
+            <ul>
+              <li>FFmpeg-based transcode to constrained H.264 baseline</li>
+              <li>Constant framerate (matches source or 30fps ceiling)</li>
+              <li>Proxy stored alongside project for reuse across sessions</li>
+              <li>Hash-verified to detect source changes and trigger re-proxy</li>
+              <li>Hardware-accelerated encode where available (VideoToolbox, VAAPI)</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- STAGE 2: SIDECAR FILE                                -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <section id="sidecar">
+    <div class="pipeline-stage-header">
+      <span class="pipeline-stage-header__num">02</span>
+      <div>
+        <h2>Sidecar File</h2>
+        <span class="pipeline-stage-header__tag">Metadata Layer · Implemented</span>
+      </div>
+    </div>
+
+    <div class="detail-card">
+      <div class="detail-card__body">
+        <div class="detail-grid">
+          <div class="detail-block">
+            <h4>Schema</h4>
+            <p class="stage-desc">A JSON file accompanies the proxy, holding frame-accurate timestamps, technical metadata, and placeholder slots for analysis results. This is the contract between the media layer and the AI layer.</p>
+            <div class="stage-code-block">
+              <pre>{
+  <span class="code-key">"media_id"</span>: <span class="code-str">"sha256:ab12..."</span>,
+  <span class="code-key">"duration_sec"</span>: <span class="code-num">142.8</span>,
+  <span class="code-key">"fps"</span>: <span class="code-num">30</span>,
+  <span class="code-key">"analysis"</span>: {
+    <span class="code-key">"scenes"</span>: [...],
+    <span class="code-key">"transcript"</span>: [...],
+    <span class="code-key">"objects"</span>: [...]
+  }
+}</pre>
+            </div>
+          </div>
+          <div class="detail-block">
+            <h4>Design Decisions</h4>
+            <ul>
+              <li>Human-readable JSON for debuggability and manual inspection</li>
+              <li>Separate from project DB — sidecar travels with media</li>
+              <li>Incremental: analysis results appended as they complete</li>
+              <li>Version field enables schema evolution without breaking old files</li>
+              <li>Atomic writes (write-temp + rename) to prevent corruption</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- STAGE 3: ANALYSIS                                    -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <section id="analysis">
+    <div class="pipeline-stage-header">
+      <span class="pipeline-stage-header__num">03</span>
+      <div>
+        <h2>Analysis — 8 Model Adapters</h2>
+        <span class="pipeline-stage-header__tag">AI Processing · Phase 2 Sprint</span>
+      </div>
+    </div>
+
+    <div class="detail-card">
+      <div class="detail-card__body">
+        <div class="detail-grid detail-grid--three">
+          <div class="detail-block">
+            <h4>Visual Adapters</h4>
+            <div class="adapter-cards">
+              <div class="adapter-card adapter-card--pending">
+                <span class="adapter-card__icon">🎬</span>
+                <div class="adapter-card__name">Scene Detection</div>
+                <div class="adapter-card__tool">PySceneDetect / TransNetV2</div>
+                <div class="adapter-card__output">Cut points ±2 frames</div>
+              </div>
+              <div class="adapter-card adapter-card--pending">
+                <span class="adapter-card__icon">👁️</span>
+                <div class="adapter-card__name">Object Detection</div>
+                <div class="adapter-card__tool">YOLOv8 / Grounding DINO</div>
+                <div class="adapter-card__output">BBox + class per frame</div>
+              </div>
+              <div class="adapter-card adapter-card--pending">
+                <span class="adapter-card__icon">👤</span>
+                <div class="adapter-card__name">Face Clustering</div>
+                <div class="adapter-card__tool">dlib / InsightFace</div>
+                <div class="adapter-card__output">Person tracks + IDs</div>
+              </div>
+              <div class="adapter-card adapter-card--pending">
+                <span class="adapter-card__icon">🏃</span>
+                <div class="adapter-card__name">Action Recognition</div>
+                <div class="adapter-card__tool">VideoMAE / TimeSformer</div>
+                <div class="adapter-card__output">Action labels + confidence</div>
+              </div>
+            </div>
+          </div>
+          <div class="detail-block">
+            <h4>Audio Adapters</h4>
+            <div class="adapter-cards">
+              <div class="adapter-card adapter-card--pending">
+                <span class="adapter-card__icon">🎤</span>
+                <div class="adapter-card__name">Speech-to-Text</div>
+                <div class="adapter-card__tool">Whisper (large-v3)</div>
+                <div class="adapter-card__output">Timed word-level transcript</div>
+              </div>
+              <div class="adapter-card adapter-card--pending">
+                <span class="adapter-card__icon">🔊</span>
+                <div class="adapter-card__name">Audio Events</div>
+                <div class="adapter-card__tool">YAMNet / PANNs</div>
+                <div class="adapter-card__output">Laughter, applause, music</div>
+              </div>
+              <div class="adapter-card adapter-card--pending">
+                <span class="adapter-card__icon">😊</span>
+                <div class="adapter-card__name">Emotion Analysis</div>
+                <div class="adapter-card__tool">SpeechBrain / Wav2Vec2</div>
+                <div class="adapter-card__output">Valence + arousal per segment</div>
+              </div>
+            </div>
+          </div>
+          <div class="detail-block">
+            <h4>Cross-Modal</h4>
+            <div class="adapter-cards">
+              <div class="adapter-card adapter-card--pending">
+                <span class="adapter-card__icon">🧮</span>
+                <div class="adapter-card__name">Embeddings</div>
+                <div class="adapter-card__tool">CLIP / SigLIP</div>
+                <div class="adapter-card__output">Frame vectors for search</div>
+              </div>
+            </div>
+            <h4 style="margin-top:16px">Analysis Queue</h4>
+            <ul>
+              <li>Priority-ordered job queue in <code>rook-jobs</code></li>
+              <li>Sidecar processes spawned per adapter (Python/ONNX runtime)</li>
+              <li>Results streamed back via IPC and merged into sidecar</li>
+              <li>Progress tracking with cancel support</li>
+              <li>Cached results keyed on (media_hash, adapter_version)</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- STAGE 4: EVENT GRAPH                                 -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <section id="event-graph">
+    <div class="pipeline-stage-header">
+      <span class="pipeline-stage-header__num">04</span>
+      <div>
+        <h2>Event Graph</h2>
+        <span class="pipeline-stage-header__tag">Semantic Structure · Implemented ✅</span>
+      </div>
+    </div>
+
+    <div class="detail-card">
+      <div class="detail-card__body">
+        <div class="detail-grid">
+          <div class="detail-block">
+            <h4>Graph Construction</h4>
+            <p class="stage-desc">Raw analysis results are parsed from the sidecar and assembled into a weighted event graph. Each node is a <code>SemanticEvent</code> (timestamped observation). Edges represent co-occurrence, temporal proximity, or causal relationships between events.</p>
+            <div class="stage-data-box">
+              <div class="stage-data-box__title">Event Types</div>
+              <div class="event-type-grid">
+                <span class="event-type">🎬 Scene cut</span>
+                <span class="event-type">💬 Speech segment</span>
+                <span class="event-type">👤 Face appears</span>
+                <span class="event-type">🏃 Action: running</span>
+                <span class="event-type">🔊 Laughter</span>
+                <span class="event-type">😊 Emotion: joy</span>
+                <span class="event-type">🎵 Music starts</span>
+                <span class="event-type">📐 Camera pan</span>
+              </div>
+            </div>
+          </div>
+          <div class="detail-block">
+            <h4>Edge Weighting</h4>
+            <ul>
+              <li><strong>Temporal proximity</strong> — events close in time get stronger edges</li>
+              <li><strong>Co-occurrence</strong> — face + speech at same timestamp = high weight</li>
+              <li><strong>Causal</strong> — scene cut followed by action change = directed edge</li>
+              <li><strong>Graph stored as adjacency list</strong> for O(1) neighbor queries</li>
+              <li>10 unit tests for graph construction, traversal, and serialization</li>
+            </ul>
+            <h4 style="margin-top:14px">Key Operations</h4>
+            <ul>
+              <li><code>query_window(t_start, t_end)</code> — all events in range</li>
+              <li><code>find_dense_regions(min_density)</code> — highlight candidates</li>
+              <li><code>connected_component(event_id)</code> — related event cluster</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- STAGE 5: RANKING                                     -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <section id="ranking">
+    <div class="pipeline-stage-header">
+      <span class="pipeline-stage-header__num">05</span>
+      <div>
+        <h2>Interest Ranking</h2>
+        <span class="pipeline-stage-header__tag">Scoring Engine · Implemented ✅</span>
+      </div>
+    </div>
+
+    <div class="detail-card">
+      <div class="detail-card__body">
+        <div class="detail-grid">
+          <div class="detail-block">
+            <h4>Scoring Algorithm</h4>
+            <p class="stage-desc">Each time-segment of the media receives an interest score based on the density and diversity of semantic events. High-scoring segments become clip candidates for the edit plan.</p>
+            <div class="score-formula">
+              <span class="score-formula__label">Score formula:</span>
+              <code class="score-formula__expr">score = α·event_density + β·event_diversity + γ·face_presence + δ·speech_activity</code>
+            </div>
+          </div>
+          <div class="detail-block">
+            <h4>Ranking Factors</h4>
+            <div class="rank-factor-list">
+              <div class="rank-factor">
+                <span class="rank-factor__icon">📊</span>
+                <div>
+                  <strong>Event Density</strong>
+                  <p>Number of semantic events per second in the window</p>
+                </div>
+              </div>
+              <div class="rank-factor">
+                <span class="rank-factor__icon">🎨</span>
+                <div>
+                  <strong>Event Diversity</strong>
+                  <p>Unique event types present (face + speech + action > face only)</p>
+                </div>
+              </div>
+              <div class="rank-factor">
+                <span class="rank-factor__icon">👤</span>
+                <div>
+                  <strong>Face Presence</strong>
+                  <p>Segments with detected faces score higher (social bias)</p>
+                </div>
+              </div>
+              <div class="rank-factor">
+                <span class="rank-factor__icon">💬</span>
+                <div>
+                  <strong>Speech Activity</strong>
+                  <p>Transcribed speech raises interest score significantly</p>
+                </div>
+              </div>
+              <div class="rank-factor">
+                <span class="rank-factor__icon">🎵</span>
+                <div>
+                  <strong>Audio Energy</strong>
+                  <p>Loudness variance — quiet-then-loud transitions signal interest</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- STAGE 6: EDIT PLAN                                   -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <section id="edit-plan">
+    <div class="pipeline-stage-header">
+      <span class="pipeline-stage-header__num">06</span>
+      <div>
+        <h2>Edit Plan</h2>
+        <span class="pipeline-stage-header__tag">Decision Engine · Implemented ✅</span>
+      </div>
+    </div>
+
+    <div class="detail-card">
+      <div class="detail-card__body">
+        <div class="detail-grid">
+          <div class="detail-block">
+            <h4>Plan Generation</h4>
+            <p class="stage-desc">Top-N ranked segments are selected, de-duplicated (overlapping clips merged), and assembled into a coherent sequence of timeline operations. The plan includes trim points, transitions, and effect presets.</p>
+            <div class="stage-data-box">
+              <div class="stage-data-box__title">Sample Edit Plan</div>
+              <div class="stage-code-block">
+                <pre>[
+  { <span class="code-key">"op"</span>: <span class="code-str">"add_clip"</span>, <span class="code-key">"src"</span>: <span class="code-str">"proxy.mp4"</span>,
+    <span class="code-key">"in"</span>: <span class="code-num">12.5</span>, <span class="code-key">"out"</span>: <span class="code-num">18.2</span>, <span class="code-key">"reason"</span>: <span class="code-str">"Face + speech"</span> },
+  { <span class="code-key">"op"</span>: <span class="code-str">"add_clip"</span>, <span class="code-key">"src"</span>: <span class="code-str">"proxy.mp4"</span>,
+    <span class="code-key">"in"</span>: <span class="code-num">45.0</span>, <span class="code-key">"out"</span>: <span class="code-num">52.3</span>, <span class="code-key">"reason"</span>: <span class="code-str">"Action peak"</span> },
+  { <span class="code-key">"op"</span>: <span class="code-str">"transition"</span>, <span class="code-key">"type"</span>: <span class="code-str">"crossfade"</span>,
+    <span class="code-key">"duration"</span>: <span class="code-num">0.5</span> }
+]</pre>
+              </div>
+            </div>
+          </div>
+          <div class="detail-block">
+            <h4>Plan Constraints</h4>
+            <ul>
+              <li><strong>Target duration</strong> — user-configurable (e.g., 60s highlight reel)</li>
+              <li><strong>Minimum clip length</strong> — no clips shorter than 2s (configurable)</li>
+              <li><strong>Overlap merge</strong> — clips within 0.5s merged into one</li>
+              <li><strong>Chronological sort</strong> — clips ordered by source time unless overridden</li>
+              <li><strong>Transition insertion</strong> — crossfade between non-adjacent source clips</li>
+            </ul>
+            <h4 style="margin-top:14px">Planned Extensions</h4>
+            <ul>
+              <li>Pacing profiles (fast-cut action vs. slow documentary)</li>
+              <li>Music-aware beat alignment for transition timing</li>
+              <li>Multi-camera sync (switch angles based on interest)</li>
+              <li>User feedback loop — thumbs up/down re-rank</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- STAGE 7: TIMELINE INJECTION                          -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <section id="timeline-inject">
+    <div class="pipeline-stage-header">
+      <span class="pipeline-stage-header__num">07</span>
+      <div>
+        <h2>Timeline Injection</h2>
+        <span class="pipeline-stage-header__tag">Output Stage · Implemented ✅</span>
+      </div>
+    </div>
+
+    <div class="detail-card">
+      <div class="detail-card__body">
+        <div class="detail-grid">
+          <div class="detail-block">
+            <h4>How It Works</h4>
+            <p class="stage-desc">The edit plan is deserialized into concrete timeline operations. Clips are placed on tracks, transitions inserted, and the timeline is ready for manual refinement. The user sees the AI's suggested edit and can accept, reject, or tweak.</p>
+            <ul>
+              <li>Plan → timeline operations via <code>EditPlan::apply()</code></li>
+              <li>Clips reference source media (not proxy — full quality for export)</li>
+              <li>Transitions inserted as in/out point overlaps</li>
+              <li>Undo stack populated for full reversibility of AI edits</li>
+              <li>User can adjust, reorder, or delete any AI-placed clip</li>
+            </ul>
+          </div>
+          <div class="detail-block">
+            <h4>Feedback Loop</h4>
+            <div class="feedback-flow">
+              <div class="feedback-step">
+                <span class="feedback-step__icon">🤖</span>
+                <span>AI proposes edit</span>
+              </div>
+              <span class="feedback-arrow">→</span>
+              <div class="feedback-step">
+                <span class="feedback-step__icon">👤</span>
+                <span>User reviews</span>
+              </div>
+              <span class="feedback-arrow">→</span>
+              <div class="feedback-step">
+                <span class="feedback-step__icon">✏️</span>
+                <span>User tweaks</span>
+              </div>
+              <span class="feedback-arrow">→</span>
+              <div class="feedback-step">
+                <span class="feedback-step__icon">🔄</span>
+                <span>Model learns</span>
+              </div>
+            </div>
+            <p class="detail-note">Future: user adjustments feed back into ranking weights, creating a personalized editing style over time.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- PHASE COMPLETION METER                               -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <div class="glow-separator"><div class="glow-separator__dot"></div></div>
+
+  <section>
+    <div class="section-header">
+      <span class="section-header__icon">📈</span>
+      <h2>Pipeline Implementation Progress</h2>
+      <span class="section-header__badge">Status</span>
+    </div>
+
+    <div class="arch-map">
+      <div class="arch-map__title">Per-Stage Completion</div>
+      <div class="arch-map__subtitle">Foundation complete — Phase 2 adapters in progress</div>
+
+      <div class="pipeline-progress">
+        <div class="pp-stage pp-stage--done">
+          <div class="pp-stage__header">
+            <span class="pp-stage__num">01</span>
+            <span class="pp-stage__name">Media Proxy</span>
+            <span class="pp-stage__pct">100%</span>
+          </div>
+          <div class="pp-stage__bar"><div class="pp-stage__fill" style="width:100%"></div></div>
+          <div class="pp-stage__detail">FFmpeg transcode pipeline complete</div>
+        </div>
+        <div class="pp-stage pp-stage--done">
+          <div class="pp-stage__header">
+            <span class="pp-stage__num">02</span>
+            <span class="pp-stage__name">Sidecar File</span>
+            <span class="pp-stage__pct">100%</span>
+          </div>
+          <div class="pp-stage__bar"><div class="pp-stage__fill" style="width:100%"></div></div>
+          <div class="pp-stage__detail">JSON schema + atomic writes</div>
+        </div>
+        <div class="pp-stage pp-stage--active">
+          <div class="pp-stage__header">
+            <span class="pp-stage__num">03</span>
+            <span class="pp-stage__name">Analysis (8 adapters)</span>
+            <span class="pp-stage__pct">10%</span>
+          </div>
+          <div class="pp-stage__bar"><div class="pp-stage__fill pp-stage__fill--active" style="width:10%"></div></div>
+          <div class="pp-stage__detail">Queue infrastructure built — 8 adapters pending</div>
+        </div>
+        <div class="pp-stage pp-stage--done">
+          <div class="pp-stage__header">
+            <span class="pp-stage__num">04</span>
+            <span class="pp-stage__name">Event Graph</span>
+            <span class="pp-stage__pct">100%</span>
+          </div>
+          <div class="pp-stage__bar"><div class="pp-stage__fill" style="width:100%"></div></div>
+          <div class="pp-stage__detail">10 tests · adjacency list · query APIs</div>
+        </div>
+        <div class="pp-stage pp-stage--done">
+          <div class="pp-stage__header">
+            <span class="pp-stage__num">05</span>
+            <span class="pp-stage__name">Interest Ranking</span>
+            <span class="pp-stage__pct">100%</span>
+          </div>
+          <div class="pp-stage__bar"><div class="pp-stage__fill" style="width:100%"></div></div>
+          <div class="pp-stage__detail">Multi-factor scoring engine complete</div>
+        </div>
+        <div class="pp-stage pp-stage--done">
+          <div class="pp-stage__header">
+            <span class="pp-stage__num">06</span>
+            <span class="pp-stage__name">Edit Plan</span>
+            <span class="pp-stage__pct">100%</span>
+          </div>
+          <div class="pp-stage__bar"><div class="pp-stage__fill" style="width:100%"></div></div>
+          <div class="pp-stage__detail">Clip selection + constraint solver</div>
+        </div>
+        <div class="pp-stage pp-stage--done">
+          <div class="pp-stage__header">
+            <span class="pp-stage__num">07</span>
+            <span class="pp-stage__name">Timeline Injection</span>
+            <span class="pp-stage__pct">100%</span>
+          </div>
+          <div class="pp-stage__bar"><div class="pp-stage__fill" style="width:100%"></div></div>
+          <div class="pp-stage__detail">Plan → timeline with undo support</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    <p>🎬 Rook · AI Semantic Pipeline · 2026.06.12</p>
+    <p><a href="../index.html">← Back to Dashboard</a></p>
+  </footer>
+
+</main>
+</body>
+</html>
