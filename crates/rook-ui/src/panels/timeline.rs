@@ -1607,16 +1607,21 @@ impl TimelinePanel {
         }
 
         // ── Clip context menu popup ────────────────────────────────────
-        if let Some((cid, popup_pos)) = self.clip_context_popup.take() {
-            egui::Area::new("clip_context_menu".into())
+        // Keep popup alive until user clicks a menu item or clicks elsewhere.
+        // Using .take() was the root cause of the "flashes for a millisecond" bug
+        // — it consumed the option and the menu only lived for one frame.
+        if let Some(&(cid, popup_pos)) = self.clip_context_popup.as_ref() {
+            let mut dismiss = false;
+            let _area_resp = egui::Area::new("clip_context_menu".into())
                 .fixed_pos(popup_pos)
                 .order(egui::Order::Foreground)
+                .interactable(true)
                 .show(ui.ctx(), |ui| {
                     egui::Frame::popup(ui.style()).show(ui, |ui| {
                         ui.set_min_width(130.0);
                         if ui.button("✂ Split at Playhead").clicked() {
                             self.split_clip_at(project, cid, project.timeline.playhead);
-                            ui.close_menu();
+                            dismiss = true;
                         }
                         if ui.button("🗑 Delete").clicked() {
                             let tid = project.timeline.clip_track_id(cid);
@@ -1625,7 +1630,7 @@ impl TimelinePanel {
                                     track.remove_clip(cid);
                                 }
                             }
-                            ui.close_menu();
+                            dismiss = true;
                         }
                         if ui.button("🌊 Ripple Delete").clicked() {
                             let tid = project.timeline.clip_track_id(cid);
@@ -1641,7 +1646,7 @@ impl TimelinePanel {
                                     }
                                 }
                             }
-                            ui.close_menu();
+                            dismiss = true;
                         }
                         ui.separator();
                         let is_muted = project
@@ -1656,7 +1661,7 @@ impl TimelinePanel {
                             if let Some(clip) = project.timeline.clip_mut(cid) {
                                 clip.mute_audio = !clip.mute_audio;
                             }
-                            ui.close_menu();
+                            dismiss = true;
                         }
                         // Detach audio — snapshot clip info first to avoid borrow issues
                         let maybe_detach = {
@@ -1756,7 +1761,7 @@ impl TimelinePanel {
                                         }
                                     }
                                 }
-                                ui.close_menu();
+                                dismiss = true;
                             }
                         }
 
@@ -1775,7 +1780,7 @@ impl TimelinePanel {
                                         curve: rook_core::clip::FadeCurve::Linear,
                                     });
                                 }
-                                ui.close_menu();
+                                dismiss = true;
                             }
                         }
                         ui.separator();
@@ -1796,7 +1801,7 @@ impl TimelinePanel {
                             if let Some(clip) = project.timeline.clip_mut(cid) {
                                 clip.reverse = !clip.reverse;
                             }
-                            ui.close_menu();
+                            dismiss = true;
                         }
                         let is_frozen = project
                             .timeline
@@ -1808,7 +1813,7 @@ impl TimelinePanel {
                                 if let Some(clip) = project.timeline.clip_mut(cid) {
                                     clip.freeze_frame = None;
                                 }
-                                ui.close_menu();
+                                dismiss = true;
                             }
                         } else {
                             if ui
@@ -1821,7 +1826,7 @@ impl TimelinePanel {
                                     let local = ph - clip.timeline_in;
                                     clip.freeze_frame = Some(local.max(0));
                                 }
-                                ui.close_menu();
+                                dismiss = true;
                             }
                         }
                         // ── Spatial Conform ──────────────────────────
@@ -1847,7 +1852,7 @@ impl TimelinePanel {
                                     Some(rook_core::clip::SpatialConform::None) => None,
                                 };
                             }
-                            ui.close_menu();
+                            dismiss = true;
                         }
                         // ── Frame Blending toggle ─────────────────────
                         let has_blending = project
@@ -1866,7 +1871,7 @@ impl TimelinePanel {
                             if let Some(clip) = project.timeline.clip_mut(cid) {
                                 clip.frame_blending = !clip.frame_blending;
                             }
-                            ui.close_menu();
+                            dismiss = true;
                         }
                         // ── Audio Normalize (audio clips only) ─────────
                         let is_audio = project
@@ -1906,7 +1911,7 @@ impl TimelinePanel {
                                     if let Some(clip) = project.timeline.clip_mut(cid) {
                                         clip.gain_db = Some(current_gain + delta_6);
                                     }
-                                    ui.close_menu();
+                                    dismiss = true;
                                 }
                                 // Normalize to -12dB (streaming/YouTube standard)
                                 let delta_12 = -12.0 - current_db;
@@ -1917,7 +1922,7 @@ impl TimelinePanel {
                                     if let Some(clip) = project.timeline.clip_mut(cid) {
                                         clip.gain_db = Some(current_gain + delta_12);
                                     }
-                                    ui.close_menu();
+                                    dismiss = true;
                                 }
                             } else {
                                 ui.add_enabled(false, egui::Button::new("🔇 No waveform data"));
@@ -1929,17 +1934,17 @@ impl TimelinePanel {
                         if is_compound {
                             if ui.button("📂 Open Compound").clicked() {
                                 self.enter_compound(project, cid);
-                                ui.close_menu();
+                                dismiss = true;
                             }
                             if ui.button("💥 Break Apart").clicked() {
                                 self.break_apart_compound(project, cid);
-                                ui.close_menu();
+                                dismiss = true;
                             }
                         } else {
                             if project.timeline.selected_clip_ids.len() > 1 {
                                 if ui.button("📦 Create Compound Clip").clicked() {
                                     self.create_compound_clip(project);
-                                    ui.close_menu();
+                                    dismiss = true;
                                 }
                             }
                         }
@@ -1964,7 +1969,7 @@ impl TimelinePanel {
                                     });
                                     clip.speed_curve.sort_by_key(|p| p.frame);
                                 }
-                                ui.close_menu();
+                                dismiss = true;
                             }
                         } else {
                             let ph = project.timeline.playhead;
@@ -1982,7 +1987,7 @@ impl TimelinePanel {
                                         let local = ph - clip.timeline_in;
                                         clip.speed_curve.retain(|p| p.frame != local);
                                     }
-                                    ui.close_menu();
+                                    dismiss = true;
                                 }
                             }
                             if ui.button("➕ Add Speed Point at Playhead").clicked() {
@@ -1997,13 +2002,13 @@ impl TimelinePanel {
                                         clip.speed_curve.sort_by_key(|p| p.frame);
                                     }
                                 }
-                                ui.close_menu();
+                                dismiss = true;
                             }
                             if ui.button("🧹 Clear Speed Ramp").clicked() {
                                 if let Some(clip) = project.timeline.clip_mut(cid) {
                                     clip.speed_curve.clear();
                                 }
-                                ui.close_menu();
+                                dismiss = true;
                             }
                         }
                         ui.separator();
@@ -2028,7 +2033,7 @@ impl TimelinePanel {
                                         }
                                     }
                                 }
-                                ui.close_menu();
+                                dismiss = true;
                             }
                         }
                         // ── Connect Clip ─────────────────────────────────
@@ -2126,7 +2131,7 @@ impl TimelinePanel {
                                     }
                                 }
                             }
-                            ui.close_menu();
+                            dismiss = true;
                         }
                         ui.separator();
                         // ── Group / Ungroup ──────────────────────────────
@@ -2141,7 +2146,7 @@ impl TimelinePanel {
                                         }
                                     }
                                 }
-                                ui.close_menu();
+                                dismiss = true;
                             }
                         } else {
                             // Check if multiple clips selected
@@ -2157,19 +2162,29 @@ impl TimelinePanel {
                                             clip.link_group_id = Some(group_id);
                                         }
                                     }
-                                    ui.close_menu();
+                                    dismiss = true;
                                 }
                             }
                         }
                     });
                 });
+            // Dismiss on button click or left-click anywhere (standard OS behaviour:
+            // context menus close when you click).  Right-clicks are handled by
+            // handle_input which manages the popup state directly.
+            let left_clicked = ui.ctx().input(|i| i.pointer.primary_clicked());
+            if dismiss || left_clicked {
+                self.clip_context_popup = None;
+            }
         }
 
         // ── Track context menu popup ────────────────────────────────────
-        if let Some((tid, popup_pos)) = self.track_context_popup.take() {
-            egui::Area::new("track_context_menu".into())
+        // Keep popup alive until user clicks a menu item or clicks elsewhere.
+        if let Some(&(tid, popup_pos)) = self.track_context_popup.as_ref() {
+            let mut dismiss = false;
+            let _area_resp = egui::Area::new("track_context_menu".into())
                 .fixed_pos(popup_pos)
                 .order(egui::Order::Foreground)
+                .interactable(true)
                 .show(ui.ctx(), |ui| {
                     egui::Frame::popup(ui.style()).show(ui, |ui| {
                         ui.set_min_width(120.0);
@@ -2193,7 +2208,7 @@ impl TimelinePanel {
                             if let Some(t) = project.timeline.track_mut(tid) {
                                 t.muted = !t.muted;
                             }
-                            ui.close_menu();
+                            dismiss = true;
                         }
                         // Solo toggle
                         let soloed = project.timeline.track(tid).map(|t| t.solo).unwrap_or(false);
@@ -2204,7 +2219,7 @@ impl TimelinePanel {
                             if let Some(t) = project.timeline.track_mut(tid) {
                                 t.solo = !t.solo;
                             }
-                            ui.close_menu();
+                            dismiss = true;
                         }
                         // Disable toggle
                         let disabled = project
@@ -2223,7 +2238,7 @@ impl TimelinePanel {
                             if let Some(t) = project.timeline.track_mut(tid) {
                                 t.disabled = !t.disabled;
                             }
-                            ui.close_menu();
+                            dismiss = true;
                         }
                         ui.separator();
                         // ── Color labels ────────────────────────────────
@@ -2254,7 +2269,7 @@ impl TimelinePanel {
                                 if let Some(t) = project.timeline.track_mut(tid) {
                                     t.color = if is_current { None } else { Some(*color) };
                                 }
-                                ui.close_menu();
+                                dismiss = true;
                             }
                         }
                         ui.separator();
@@ -2278,21 +2293,26 @@ impl TimelinePanel {
                             if let Some(t) = project.timeline.track_mut(tid) {
                                 t.is_primary = true;
                             }
-                            ui.close_menu();
+                            dismiss = true;
                         }
                         ui.separator();
                         // Rename
                         if ui.button("✏ Rename Track").clicked() {
                             // Placeholder — full rename would need text input
-                            ui.close_menu();
+                            dismiss = true;
                         }
                         // Delete track
                         if ui.button("🗑 Delete Track").clicked() {
                             project.timeline.remove_track(tid);
-                            ui.close_menu();
+                            dismiss = true;
                         }
                     });
                 });
+            // Dismiss on button click or left-click anywhere
+            let left_clicked = ui.ctx().input(|i| i.pointer.primary_clicked());
+            if dismiss || left_clicked {
+                self.track_context_popup = None;
+            }
         }
 
         // ── Add track buttons ───────────────────────────────────────────
@@ -3918,10 +3938,20 @@ impl TimelinePanel {
                         if let Some(track) = project.timeline.tracks.get(track_idx) {
                             let new_tid = track.id;
                             if new_tid != drag.orig_track || snapped != drag.orig_pos {
-                                if let Some(clip) = project.timeline.clip_mut(drag.clip_id) {
-                                    clip.timeline_in = snapped;
+                                // ── Same-track move: re-sort after position update ──
+                                if new_tid == drag.orig_track {
+                                    if let Some(track) = project.timeline.track_mut(new_tid) {
+                                        // Find the clip by index, update position, re-insert in sorted order
+                                        if let Some(idx) = track.clip_index(drag.clip_id) {
+                                            track.clips[idx].timeline_in = snapped;
+                                            // Re-sort clips by timeline_in so the vec stays ordered.
+                                            // This is essential for correct rendering / hit-testing
+                                            // and is the same invariant that insert_clip maintains.
+                                            track.clips.sort_by_key(|c| c.timeline_in);
+                                        }
+                                    }
                                 }
-                                // Move between tracks
+                                // ── Cross-track move: remove from old, insert into new ──
                                 if new_tid != drag.orig_track {
                                     let old_tid = drag.orig_track;
                                     if let Some(old_track) = project.timeline.track_mut(old_tid) {
@@ -3931,7 +3961,15 @@ impl TimelinePanel {
                                             if let Some(new_track) =
                                                 project.timeline.track_mut(new_tid)
                                             {
-                                                new_track.insert_clip(clip).ok();
+                                                // Bypass insert_clip overlap check for drag moves.
+                                                // In NLEs, dragging a clip to a new position is
+                                                // the userʼs explicit intent — the clip goes where
+                                                // they drop it, potentially covering other clips.
+                                                // We maintain sorted order manually.
+                                                let insert_pos = new_track.clips.iter()
+                                                    .position(|c| c.timeline_in > clip.timeline_in)
+                                                    .unwrap_or(new_track.clips.len());
+                                                new_track.clips.insert(insert_pos, clip);
                                             }
                                         }
                                     }
