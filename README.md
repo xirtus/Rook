@@ -89,4 +89,7 @@ See [quickupdate.html](quickupdate.html) for the full session-by-session log.
 
 ## License
 
-MIT OR Apache-2.0
+GPL-3.0-only. See [LICENSE](LICENSE).
+
+Vendored third-party components retain their original licenses; see the
+headers and Cargo.toml notes in the relevant crates.
